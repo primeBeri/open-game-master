@@ -21,7 +21,7 @@ import { hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { findPath, reachableTiles, walkPathWithBudget } from "@/lib/battlemap/movement";
 import { isPetToken, petRef } from "@/lib/battlemap/pet-ref";
 import { tileIndex, type BattleToken, type XY } from "@/lib/battlemap/types";
-import { getBattleMapForEncounter, getToken, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
+import { getBattleMap, getBattleMapForEncounter, getToken, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getActiveBoard, type Encounter } from "@/lib/db/encounters";
 import { getSheetById, listSheets, patchSheet } from "@/lib/db/sheets";
@@ -205,7 +205,7 @@ export function movePet(campaign: Campaign, encounter: Encounter, map: BattleMap
   if (args.forced) {
     moveToken(token.id, to.x, to.y, token.movedThisRound);
     publishEphemeral(campaign.id, "battle_map_updated", {});
-    return { ok: true, name: pet.name, at: `(${to.x},${to.y})`, ...distancesFrom(listTokens(map.id), token, to) };
+    return { ok: true, name: pet.name, at: `(${to.x},${to.y})`, ...distancesFrom(listTokens(map.id), token, to, map) };
   }
   if (encounter.kind !== "scene") {
     const held = heldTurnRefusal(encounter, owner);
@@ -222,7 +222,7 @@ export function movePet(campaign: Campaign, encounter: Encounter, map: BattleMap
   const left = petTilesLeft(encounter, pet, token);
   const step = walk(walker, ways, path, left);
   if (!step) {
-    return { error: `${pet.name} has ${left * 5} feet of movement left this turn, and cannot get nearer to (${to.x},${to.y}).${stillAt(listTokens(map.id), token)}`, refused: "rules" };
+    return { error: `${pet.name} has ${left * 5} feet of movement left this turn, and cannot get nearer to (${to.x},${to.y}).${stillAt(listTokens(map.id), token, map)}`, refused: "rules" };
   }
   return { ok: true, name: pet.name, ...stands(walker, step), ...(step.reached || step.gone ? {} : { note: `Speed limited the move: ${pet.name} stopped at (${step.at.x},${step.at.y}).` }) };
 }
@@ -239,7 +239,7 @@ function stands(walker: PetWalker, step: Step): Record<string, unknown> {
   return {
     at: `(${now.x},${now.y})`,
     ...(encounter.kind === "scene" ? {} : { movementLeft: `${petTilesLeft(encounter, petOfRef(token.refId)?.pet ?? pet, now) * 5} ft` }),
-    ...distancesFrom(listTokens(map.id), now, now),
+    ...distancesFrom(listTokens(map.id), now, now, getBattleMap(map.id) ?? map),
     ...(step.notes.length ? { onTheWay: step.notes } : {}),
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { lightCentre } from "@/lib/battlemap/lights";
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { HostSvgImage } from "@/components/ui/HostSvgImage";
@@ -557,8 +558,8 @@ export const BattleMapGrid = memo(
         {view.lights.map((light, index) => (
           <circle
             key={`light-${index}`}
-            cx={light.x * TILE + TILE / 2}
-            cy={light.y * TILE + TILE / 2}
+            cx={lightCentre(light).x * TILE}
+            cy={lightCentre(light).y * TILE}
             r={light.radius * TILE}
             fill="url(#torchglow)"
             pointerEvents="none"

@@ -1,4 +1,4 @@
-import type { LineWall } from "@/lib/battlemap/line-walls";
+import { doorsOfLines, lineWallsOf, spacesInSight, type LineWall } from "@/lib/battlemap/line-walls";
 import { isPetToken, petRefParts } from "@/lib/battlemap/pet-ref";
 import { PIT_FEET, TERRAIN, tileIndex, type AmbientLight, type BattleToken, type MapLight, type TokenKind } from "@/lib/battlemap/types";
 import { dropFeetOf } from "@/lib/battlemap/drop-logic";
@@ -34,6 +34,33 @@ export type SerializableMap = {
   // The walls of an imported map kept as lines (line-walls.ts).
   lineWalls?: LineWall[];
 };
+
+// Walls kept as lines are nowhere in the grid below, whose every square reads
+// as open ground, so the text says so and where the doors are. Whoever a wall
+// parts is told with the ranges (describeDistances).
+const DOORS_TOLD = 40;
+function describeLineWalls(lineWalls: readonly LineWall[]): string[] {
+  if (!lineWalls.length) {
+    return [];
+  }
+  // The two leaves of a double door can join the same two squares: said once.
+  const doors = [...new Set(doorsOfLines(lineWalls).map(({ sides: [one, other], state }) => `(${one.x},${one.y})-(${other.x},${other.y}) ${state}`))];
+  const told = doors.slice(0, DOORS_TOLD);
+  return [
+    "The walls of this map are lines between squares, so the grid does not show them: two squares side by side can have a wall between them. The server stops every move, look and attack at them; the ranges below say WALL BETWEEN where one hides a creature.",
+    ...(told.length
+      ? [`Doors, each by the two squares it joins: ${told.join("; ")}${doors.length > told.length ? `; and ${doors.length - told.length} more` : ""}. A closed door stops sight and opens to whoever walks through; a locked or secret one is a wall, and the party does not know of a secret one.`]
+      : []),
+  ];
+}
+
+// Whether a line wall hides one creature from another, for describeDistances;
+// undefined on a map with none.
+export type HiddenFrom = (from: { x: number; y: number; footprint?: Footprint }, other: BattleToken) => boolean;
+export function hiddenByLines(map: { width: number; height: number; lineWalls?: readonly LineWall[] }, footprintOf: FootprintOf): HiddenFrom | undefined {
+  const walls = lineWallsOf({ ...map, lineWalls: map.lineWalls });
+  return walls ? (from, other) => !spacesInSight(walls, footprintTiles(from, from.footprint ?? 1), footprintTiles(other, footprintOf(other))) : undefined;
+}
 
 // The legend for the mirror canyon's ground, said only on a map that has it:
 // an ordinary board's prompt costs nothing more (a 16 GB model's table
@@ -115,13 +142,14 @@ export function describeDistances(
   others: BattleToken[],
   footprintOf: FootprintOf = () => 1,
   allies: ReadonlySet<string> = new Set(),
+  hidden?: HiddenFrom,
 ): string {
   return DISTANCE_GROUPS.flatMap(([label, kinds, only]) => {
     const entries = others
       .filter((other) => kinds.includes(other.kind) && (other.kind !== "enemy" || allies.has(other.refId) === (only === "ally")) && isPetToken(other) === (label === "Pets"))
       .map((other) => {
         const tilesApart = footprintDistance(from, from.footprint ?? 1, other, footprintOf(other));
-        return `${other.name} ${tilesApart <= 1 ? "ADJACENT (melee range, 5 ft)" : `${tilesApart * 5} ft`}`;
+        return `${other.name} ${tilesApart <= 1 ? "ADJACENT (melee range, 5 ft)" : `${tilesApart * 5} ft`}${hidden?.(from, other) ? ", WALL BETWEEN" : ""}`;
       });
     return entries.length ? [`${label}: ${entries.join("; ")}.`] : [];
   }).join(" ");
@@ -168,6 +196,7 @@ export function serializeMapForPrompt(
   lines.push(
     "Legend: . floor | # wall (blocks movement and sight) | ~ water (difficult) | , difficult ground | + door | | low wall or fence (blocks walking, not sight or flying; half cover behind it). Letters and digits are combatants.",
   );
+  lines.push(...describeLineWalls(map.lineWalls ?? []));
   lines.push(...describeDrop(map));
   lines.push(...describeScene({ doors: map.doors ?? {}, labels: map.labels ?? [] }));
   lines.push(...describeParts(map.movingParts ?? []));
@@ -199,11 +228,12 @@ export function serializeMapForPrompt(
     const owner = isPetToken(token) ? pcTokens.find((pc) => pc.refId === petRefParts(token.refId)?.ownerId) : undefined;
     return owner && footprintDistance(token, footprintOf(token), owner, footprintOf(owner)) > 1;
   });
+  const hidden = hiddenByLines(map, footprintOf);
   if (pcTokens.length && (enemyTokens.length || pcTokens.length > 1)) {
     const rows = pcTokens.map(
-      (pc) => `- ${pc.name}: ${describeDistances(pc, [...enemyTokens, ...pcTokens.filter((other) => other.id !== pc.id)], footprintOf, allies)}`,
+      (pc) => `- ${pc.name}: ${describeDistances(pc, [...enemyTokens, ...pcTokens.filter((other) => other.id !== pc.id)], footprintOf, allies, hidden)}`,
     );
-    rows.push(...sentOut.map((pet) => `- ${pet.name}: ${describeDistances(pet, [...enemyTokens, ...pcTokens], footprintOf, allies)}`));
+    rows.push(...sentOut.map((pet) => `- ${pet.name}: ${describeDistances(pet, [...enemyTokens, ...pcTokens], footprintOf, allies, hidden)}`));
     lines.push(`Distances (authoritative; do not re-count tiles):\n${rows.join("\n")}`);
   }
 

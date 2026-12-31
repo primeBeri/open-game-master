@@ -27,6 +27,8 @@ export function computeFov(
   originY: number,
   radius: number,
   walls: LineWalls | null = null,
+  // A light's exact point in its square (types.ts MapLight).
+  spot?: XY,
 ): Set<number> {
   const visible = new Set<number>();
   if (!inBounds(width, height, originX, originY)) {
@@ -41,7 +43,7 @@ export function computeFov(
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const square = { x, y };
-      if (walls && !sightClear(walls, origin[0], square)) {
+      if (walls && !sightClear(walls, origin[0], square, spot)) {
         continue;
       }
       if (blocks(x, y) ? wallInView(origin[0], square, blocks) : anyLineClear(origin, [square], blocks)) {
@@ -130,7 +132,7 @@ export function litTiles(map: MapForVision, tokens: BattleToken[], lights: MapLi
       })),
   ];
   for (const source of sources) {
-    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius, lineWallsOf(map));
+    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius, lineWallsOf(map), source.spot);
     for (const idx of glow) {
       lit.add(idx);
     }

@@ -36,6 +36,7 @@ import { sideOf, standingFoesLine } from "@/lib/dm/combatant";
 import {
   addFound,
   createBattleMap,
+  getBattleMap,
   getBattleMapForEncounter,
   getTokenByRef,
   listStandings, listTokens,
@@ -1052,7 +1053,7 @@ export function handleMoveToken(
     const budget = Math.floor(Math.max(0, (allowance ? allowance.tiles : (move?.tilesLeft ?? 0)) - standCost) / factor);
     const walk = walkPathWithBudget(map.terrain, map.width, steps, budget, crawls ? crawlingTraits(traits) : traits, resolved.token, moverFootprint > 1 ? { height: map.height, occupied, footprint: moverFootprint } : undefined);
     if (!walk.at && allowance) {
-      return { error: `${moverName} cannot get anywhere toward (${args.x},${args.y}) on its legendary move (${allowance.tiles * 5} ft).${stillAt(tokens, resolved.token)}`, refused: "rules" };
+      return { error: `${moverName} cannot get anywhere toward (${args.x},${args.y}) on its legendary move (${allowance.tiles * 5} ft).${stillAt(tokens, resolved.token, map)}`, refused: "rules" };
     }
     if (!walk.at) {
       const words = move && resolved.enemy ? speedWords(move.speedTiles, enemyTurnEntry(encounter, resolved.enemy.id)) : "speed 0 ft";
@@ -1064,7 +1065,7 @@ export function handleMoveToken(
             ? ", and it will not move closer to what it fears"
             : "";
       return {
-        error: `${moverName} has no movement left this turn (${words})${why}.${stillAt(tokens, resolved.token)}`,
+        error: `${moverName} has no movement left this turn (${words})${why}.${stillAt(tokens, resolved.token, map)}`,
         refused: "rules",
       };
     }
@@ -1207,7 +1208,7 @@ export function handleMoveToken(
     name: moverName,
     at: `(${stands.x},${stands.y})`,
     ...(setDown.length ? { dragged: draggedWords(setDown) } : {}),
-    ...distancesFrom(tokens, resolved.token, stands),
+    ...distancesFrom(tokens, resolved.token, stands, getBattleMap(map.id) ?? map),
     ...(zoneEffects.length ? { zoneEffects } : {}),
     ...(leashesEnded.length ? { released: leashesEnded.join(" ") } : {}),
     ...(opportunity.length

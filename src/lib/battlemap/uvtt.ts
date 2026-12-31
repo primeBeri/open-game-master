@@ -107,7 +107,7 @@ function readPortals(file: UvttFile, origin: UvttPoint): Portal[] {
   });
 }
 
-function readLights(file: UvttFile, width: number, height: number, origin: UvttPoint): MapLight[] {
+function readLights(file: UvttFile, width: number, height: number, origin: UvttPoint, exact: boolean): MapLight[] {
   const lights: MapLight[] = [];
   for (const light of file.lights ?? []) {
     if (lights.length >= UVTT_MAX_LIGHTS) {
@@ -116,15 +116,16 @@ function readLights(file: UvttFile, width: number, height: number, origin: UvttP
     if (!isPoint(light.position)) {
       continue;
     }
-    const x = Math.floor(light.position.x - origin.x);
-    const y = Math.floor(light.position.y - origin.y);
+    const spot = { x: light.position.x - origin.x, y: light.position.y - origin.y };
+    const x = Math.floor(spot.x);
+    const y = Math.floor(spot.y);
     if (x < 0 || y < 0 || x >= width || y >= height) {
       continue;
     }
     const bright = Math.min(20, Math.max(1, Math.round(light.range ?? 3)));
     // Dim reaches twice as far as bright, the same relation carried light
     // has everywhere else in this engine (src/lib/battlemap/types.ts).
-    lights.push({ x, y, brightRadius: bright, dimRadius: bright * 2 });
+    lights.push({ x, y, brightRadius: bright, dimRadius: bright * 2, ...(exact ? { spot } : {}) });
   }
   return lights;
 }
@@ -218,7 +219,7 @@ export function parseUvtt(file: unknown, options: { lineWalls?: boolean } = {}):
   if (portals.length > UVTT_MAX_PORTALS) {
     return { error: "That file has far more wall geometry than a map this size can hold." };
   }
-  const lights = readLights(source, width, height, origin);
+  const lights = readLights(source, width, height, origin, Boolean(options.lineWalls));
   const board = {
     width,
     height,

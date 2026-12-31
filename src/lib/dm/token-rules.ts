@@ -12,7 +12,7 @@ import type { DmTurn } from "@/lib/db/dm-turns";
 import type { Encounter } from "@/lib/db/encounters";
 import { getActiveEncounter, listEnemies } from "@/lib/db/encounters";
 import { getSheetById, patchSheet } from "@/lib/db/sheets";
-import { getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
+import { getBattleMap, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import { publishEphemeral, publishPersisted } from "@/lib/events";
 import { spellFactsFor } from "@/lib/content";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
@@ -22,7 +22,7 @@ import { findPath, speedToTiles, walkPathWithBudget } from "@/lib/battlemap/move
 import { footprintLookup, occupiedTiles, pcMoveBudget } from "@/lib/battlemap/view";
 import { tileIndex, type BattleToken } from "@/lib/battlemap/types";
 import { pcMoveTraits } from "@/lib/battlemap/passage";
-import { describeDistances } from "@/lib/battlemap/serialize";
+import { describeDistances, hiddenByLines } from "@/lib/battlemap/serialize";
 import { tokenFootprint } from "@/lib/dm/board-reach";
 import { standUpTiles } from "@/lib/srd/authored-effects-more";
 import { budgetApplies, dashCount } from "@/lib/dm/action-budget";
@@ -177,19 +177,21 @@ export function payForTeleport(
   return { error: `${spell} needs its caster: casterCharacterId for a character, casterEnemyId for an enemy.`, retry: true };
 }
 
+type LinedBoard = Pick<BattleMap, "width" | "height" | "lineWalls">;
+
 // Fresh ranges from where a mover landed to everyone else on the board, so
 // the model narrates the new distances instead of remembering the pre-move
 // map.
-export function distancesFrom(tokens: BattleToken[], mover: BattleToken, at: XY): { distancesNow?: string } {
-  const distances = describeDistances({ ...at, footprint: tokenFootprint(mover) }, tokens.filter((other) => other.id !== mover.id), tokenFootprint);
+export function distancesFrom(tokens: BattleToken[], mover: BattleToken, at: XY, map: LinedBoard): { distancesNow?: string } {
+  const distances = describeDistances({ ...at, footprint: tokenFootprint(mover) }, tokens.filter((other) => other.id !== mover.id), tokenFootprint, undefined, hiddenByLines(map, tokenFootprint));
   return distances ? { distancesNow: distances } : {};
 }
 
 // Where a refused walk leaves the mover and its ranges from there, appended
 // to the refusal, so the reply reads the board's distances whether the walk
 // happened or not.
-export function stillAt(tokens: BattleToken[], mover: BattleToken): string {
-  const distances = describeDistances({ ...mover, footprint: tokenFootprint(mover) }, tokens.filter((other) => other.id !== mover.id), tokenFootprint);
+export function stillAt(tokens: BattleToken[], mover: BattleToken, map: LinedBoard): string {
+  const distances = describeDistances({ ...mover, footprint: tokenFootprint(mover) }, tokens.filter((other) => other.id !== mover.id), tokenFootprint, undefined, hiddenByLines(map, tokenFootprint));
   return ` Still at (${mover.x},${mover.y})${distances ? `: ${distances}` : "."}`;
 }
 
@@ -262,14 +264,14 @@ export function walkCharacter(
   const speed = budget.speed;
   const fullTiles = readied ? speedToTiles(speed) : budget.fullTiles;
   if (speed <= 0 || fullTiles <= 0) {
-    return { error: `${sheet.name} has no movement left this turn.${stillAt(listTokens(map.id), token)}`, refused: "rules" };
+    return { error: `${sheet.name} has no movement left this turn.${stillAt(listTokens(map.id), token, map)}`, refused: "rules" };
   }
   // Prone: standing costs half the speed; without that much left it cannot
   // stand, and this walk does not crawl.
   const prone = sheet.conditions.find((entry) => entry.toLowerCase() === "prone");
   const standCost = prone ? standUpTiles(sheet, speedToTiles(speed)) : 0;
   if (prone && standCost > fullTiles) {
-    return { error: `${sheet.name} is prone and has too little movement left to stand.${stillAt(listTokens(map.id), token)}`, refused: "rules" };
+    return { error: `${sheet.name} is prone and has too little movement left to stand.${stillAt(listTokens(map.id), token, map)}`, refused: "rules" };
   }
   // A walk to the square they stand on is a prone character getting up.
   const here = destination.x === token.x && destination.y === token.y;
@@ -322,7 +324,7 @@ export function walkCharacter(
     : walkPathWithBudget(map.terrain, map.width, steps, Math.floor((fullTiles - standCost) / factor), traits, token, riding > 1 ? { height: map.height, occupied, footprint: riding } : undefined);
   if (!walk.at) {
     const why = fear.length ? `${sheet.name} is frightened and cannot move closer to what it fears.` : `${sheet.name} has no movement left for that.`;
-    return { error: `${why}${stillAt(listTokens(map.id), token)}`, refused: "rules" };
+    return { error: `${why}${stillAt(listTokens(map.id), token, map)}`, refused: "rules" };
   }
   if (options.whole && !walk.reachedEnd) {
     return { error: `${sheet.name} cannot reach (${destination.x},${destination.y}) with the movement left this turn.`, refused: "rules" };
@@ -397,7 +399,7 @@ export function walkCharacter(
     movementSpent: `${paid * 5} ft`,
     movementLeft: readied ? "their own turn's movement, untouched by the readied move" : `${(fullTiles - paid) * 5} ft`,
     ...released,
-    ...distancesFrom(listTokens(map.id), token, stands),
+    ...distancesFrom(listTokens(map.id), token, stands, getBattleMap(map.id) ?? map),
     ...(prone ? { stood: `stood up for ${standCost * 5} ft of movement` } : {}),
     ...(setDown.length ? { dragged: draggedWords(setDown) } : {}),
     ...(opportunity.notes.length

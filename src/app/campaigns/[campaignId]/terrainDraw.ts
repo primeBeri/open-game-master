@@ -1,3 +1,4 @@
+import { lightCentre } from "@/lib/battlemap/lights";
 import { backdropRect, type Backdrop } from "@/lib/battlemap/backdrop";
 import { stampFootprint } from "@/lib/battlemap/stamp";
 import { shapeStrokes } from "@/lib/battlemap/tools";
@@ -308,8 +309,9 @@ export function drawLights(context: CanvasRenderingContext2D, lights: MapLight[]
   // A warm pool to the dim radius, a firmer ring at the bright radius, and
   // a spark at the source so the tile can be found again.
   for (const light of lights) {
-    const cx = light.x * tile + tile / 2;
-    const cy = light.y * tile + tile / 2;
+    const burnsAt = lightCentre(light);
+    const cx = burnsAt.x * tile;
+    const cy = burnsAt.y * tile;
     const dim = context.createRadialGradient(cx, cy, 0, cx, cy, light.dimRadius * tile);
     dim.addColorStop(0, "rgba(251, 191, 36, 0.32)");
     dim.addColorStop(1, "rgba(251, 191, 36, 0)");

@@ -47,7 +47,7 @@ export function litTilesKey(
     .sort()
     .join(";");
   const fixed = lights
-    .map((light) => `${light.x},${light.y},${light.brightRadius},${light.dimRadius}`)
+    .map((light) => `${light.x},${light.y},${light.brightRadius},${light.dimRadius}${light.spot ? `,${light.spot.x},${light.spot.y}` : ""}`)
     .join(";");
   return `${map.id}|${map.width}x${map.height}|${map.terrain.length}:${fnv1a(map.terrain)}|${fixed}|${carried}${map.lineWalls?.length ? `|${stampOf(map.lineWalls)}` : ""}`;
 }

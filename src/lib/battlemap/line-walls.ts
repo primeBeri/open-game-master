@@ -213,14 +213,37 @@ function lookPoints(walls: LineWalls, square: XY): XY[] {
 }
 
 // Whether anything standing on one square sees the other. The same answer
-// whichever square asks.
-export function sightClear(walls: LineWalls, from: XY, to: XY): boolean {
+// whichever square asks. `spot`: a light's exact point in its square, which it
+// shines from alone. One drawn on a wall shines as its square looks.
+export function sightClear(walls: LineWalls, from: XY, to: XY, spot?: XY): boolean {
   if (from.x === to.x && from.y === to.y) {
     return true;
   }
   const looksOf = (square: XY) => walls.looks[square.y * walls.width + square.x] ?? [];
   const ends = looksOf(to);
-  return looksOf(from).some((start) => ends.some((end) => clear(walls, start, end, stopsSight)));
+  const starts = spot && clear(walls, spot, spot, stopsSight) ? [spot] : looksOf(from);
+  return starts.some((start) => ends.some((end) => clear(walls, start, end, stopsSight)));
+}
+
+// Every door, by the two squares it joins and how it stands, as the GM is told
+// of it.
+export function doorsOfLines(lines: readonly LineWall[]): Array<{ sides: [XY, XY]; state: LineDoor }> {
+  return lines.flatMap((line) => {
+    const state = doorOf(line);
+    return state ? [{ sides: sidesOfLine(line), state }] : [];
+  });
+}
+
+// The squares on the two sides of a line's middle, westmost first.
+export function sidesOfLine(line: LineWall): [XY, XY] {
+  const length = Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) || 1;
+  const off = { x: (line.a.y - line.b.y) / length / 2, y: (line.b.x - line.a.x) / length / 2 };
+  const on = (way: number): XY => ({
+    x: Math.floor((line.a.x + line.b.x) / 2 + off.x * way),
+    y: Math.floor((line.a.y + line.b.y) / 2 + off.y * way),
+  });
+  const [one, other] = [on(1), on(-1)];
+  return one.x < other.x || (one.x === other.x && one.y <= other.y) ? [one, other] : [other, one];
 }
 
 // The lines after a walk, square by square from where it began: every closed

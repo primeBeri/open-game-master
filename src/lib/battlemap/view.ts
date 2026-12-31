@@ -751,7 +751,7 @@ export function buildPlayerMapView(
     tokens: shownTokens,
     lights: map.lights
       .filter((light) => explored.has(tileIndex(map.width, light.x, light.y)))
-      .map((light) => ({ x: light.x, y: light.y, radius: light.brightRadius })),
+      .map((light) => ({ x: light.x, y: light.y, radius: light.brightRadius, ...(light.spot ? { spot: light.spot } : {}) })),
     reachable,
     reachableCost,
     ...(moves ? { moves } : {}),

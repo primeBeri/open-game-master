@@ -6,13 +6,13 @@
 // character sees by (place-light.ts boardLightFor) and for a feature that
 // asks for dim light or darkness (one-with-shadows.ts brightSquare), which
 // took the dim ring of a lamp for bright light.
-import { lineWallsOf } from "@/lib/battlemap/line-walls";
+import { lineWallsOf, sightClear } from "@/lib/battlemap/line-walls";
 import { getClock } from "@/lib/db/clock";
 import { listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { effectiveAmbient } from "@/lib/battlemap/daylight";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { ambientAt, magicalDarknessAt } from "@/lib/battlemap/scene";
-import { carriedDimRadius, chebyshev } from "@/lib/battlemap/types";
+import { carriedDimRadius, chebyshev, type MapLight } from "@/lib/battlemap/types";
 import type { Light } from "@/lib/dm/notice-logic";
 import { skyMomentOf } from "@/lib/dm/sun-logic";
 import { lightSourcesWithZones, lightsWithZones } from "@/lib/dm/zone-rules";
@@ -25,15 +25,18 @@ export function squareLight(map: BattleMap, at: { x: number; y: number }): Light
   const clock = getClock(map.campaignId);
   const base = effectiveAmbient(map.ambient, map.outdoors, skyMomentOf(clock), clock.weather);
   let light: Light = zones.length ? ambientAt(zones, at.x, at.y, base) : base;
-  const sources = [
+  const sources: MapLight[] = [
     ...lightSourcesWithZones(map),
     ...listTokens(map.id)
       .filter((token) => token.lightRadius > 0)
       .map((token) => ({ x: token.x, y: token.y, brightRadius: token.lightRadius, dimRadius: carriedDimRadius(token) })),
   ];
+  const walls = lineWallsOf(map);
+  const shines = (source: MapLight) =>
+    hasLineOfSight(map.terrain, map.width, source.x, source.y, at.x, at.y, walls) && (!walls || !source.spot || sightClear(walls, source, at, source.spot));
   for (const source of sources) {
     const apart = chebyshev(source.x, source.y, at.x, at.y);
-    if (light === "bright" || apart > source.dimRadius || (apart > 0 && !hasLineOfSight(map.terrain, map.width, source.x, source.y, at.x, at.y, lineWallsOf(map)))) {
+    if (light === "bright" || apart > source.dimRadius || (apart > 0 && !shines(source))) {
       continue;
     }
     light = apart <= source.brightRadius ? "bright" : "dim";

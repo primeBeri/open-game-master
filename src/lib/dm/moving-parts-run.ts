@@ -1,3 +1,4 @@
+import { normalizeLights } from "@/lib/battlemap/lights";
 import type { Campaign } from "@/lib/db/campaigns";
 import { closeStandInTurn, openStandInTurn, type DmTurn } from "@/lib/db/dm-turns";
 import {
@@ -142,7 +143,7 @@ function writePlan(campaign: Campaign, map: BattleMap, part: MovingPart, plan: P
   setBattleMapTerrain(map.id, plan.terrain);
   setBattleMapScene(map.id, { doors: plan.doors });
   const ride = rideOf(part, map.width, back);
-  const lights = map.lights.map((light) => ({ ...light, ...(ride(light, 1) ?? {}) }));
+  const lights = normalizeLights(map.lights.map((light) => ({ ...light, ...(ride(light, 1) ?? {}) })), map.width, map.height);
   if (lights.some((light, index) => light.x !== map.lights[index].x || light.y !== map.lights[index].y)) {
     setBattleMapLights(map.id, lights);
   }

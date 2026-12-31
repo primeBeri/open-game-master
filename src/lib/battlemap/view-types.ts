@@ -2,6 +2,7 @@
 // clients ever see. Split from view.ts, which builds it and re-exports the
 // type; a type-only module, so a client may import it freely.
 
+import type { XY } from "@/lib/battlemap/types";
 import type { Backdrop } from "@/lib/battlemap/backdrop";
 import type { Footprint } from "@/lib/battlemap/footprint";
 import type { MapTheme } from "@/lib/battlemap/generate";
@@ -89,7 +90,7 @@ export type PlayerMapView = {
     leader?: true;
     leaderUnfound?: true;
   }>;
-  lights: Array<{ x: number; y: number; radius: number }>;
+  lights: Array<{ x: number; y: number; radius: number; spot?: XY }>;
   reachable: number[];
   // What the server charges, in squares, to reach each square of `reachable`
   // (same order), spell areas and passing allies counted: the drag ruler

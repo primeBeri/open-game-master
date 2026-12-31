@@ -94,6 +94,9 @@ export type MapLight = {
   y: number;
   brightRadius: number;
   dimRadius: number;
+  // Where in its square it burns, on the board's scale, when an imported map
+  // with line walls says so (line-walls.ts). Absent, the middle.
+  spot?: XY;
 };
 
 // "pc" and "enemy" are combatants the engine owns: their ref_id points at a

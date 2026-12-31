@@ -50,6 +50,18 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
   return Number.isFinite(number) ? Math.min(max, Math.max(min, Math.round(number))) : fallback;
 }
 
+// The exact point a light burns at, kept while it is still in the light's own
+// square: one that was moved burns in the middle of its new square.
+function spotIn(raw: unknown, x: number, y: number): Pick<MapLight, "spot"> {
+  const { x: spotX, y: spotY } = (raw ?? {}) as Partial<XY>;
+  return typeof spotX === "number" && typeof spotY === "number" && Math.floor(spotX) === x && Math.floor(spotY) === y ? { spot: { x: spotX, y: spotY } } : {};
+}
+
+// Where a light is drawn, on the board's scale.
+export function lightCentre(light: Pick<MapLight, "x" | "y" | "spot">): XY {
+  return light.spot ?? { x: light.x + 0.5, y: light.y + 0.5 };
+}
+
 // A raw light list checked into something the engine can run: in bounds,
 // radii inside the limits, dim never smaller than bright, one light per
 // tile, and no more than the cap. Nothing is refused; a list is cleaned.
@@ -78,7 +90,7 @@ export function normalizeLights(raw: unknown, width: number, height: number): Ma
     const brightRadius = clamp(source.brightRadius, LIGHT_LIMITS.minRadius, LIGHT_LIMITS.maxRadius, 4);
     const dimRadius = clamp(source.dimRadius, brightRadius, LIGHT_LIMITS.maxRadius, Math.min(LIGHT_LIMITS.maxRadius, brightRadius * 2));
     seen.add(index);
-    out.push({ x, y, brightRadius, dimRadius });
+    out.push({ x, y, brightRadius, dimRadius, ...spotIn(source.spot, x, y) });
     if (out.length >= LIGHT_LIMITS.max) {
       break;
     }

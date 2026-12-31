@@ -1,4 +1,4 @@
-import { lineWallsOf, stepClear, type LineWall, type LineWalls } from "@/lib/battlemap/line-walls";
+import { lineWallsOf, sidesOfLine, stepClear, type LineWall, type LineWalls } from "@/lib/battlemap/line-walls";
 import { reachableTiles } from "@/lib/battlemap/movement";
 import { nearestOpenTile } from "@/lib/battlemap/paint";
 import type { Footprint } from "@/lib/battlemap/footprint";
@@ -38,16 +38,6 @@ function roomFrom(map: LinedMap, shut: LineWalls, from: XY): XY[] {
   return room;
 }
 
-// The squares on the two sides of a door, by its middle.
-function sidesOf(door: LineWall): XY[] {
-  const middle = { x: (door.a.x + door.b.x) / 2, y: (door.a.y + door.b.y) / 2 };
-  const length = Math.hypot(door.b.x - door.a.x, door.b.y - door.a.y) || 1;
-  const off = { x: (-(door.b.y - door.a.y) / length) * 0.5, y: ((door.b.x - door.a.x) / length) * 0.5 };
-  return [1, -1]
-    .map((way) => ({ x: Math.floor(middle.x + off.x * way), y: Math.floor(middle.y + off.y * way) }))
-    .sort((one, other) => one.x - other.x || one.y - other.y);
-}
-
 // Squares for a party of `count` on a map with line walls: together, in the
 // westmost room a door opens into, as generate.ts partySpawnTiles starts from
 // the west. A room the walls do not close is taken only when none is closed,
@@ -63,7 +53,7 @@ export function lineWallSpawns(map: LinedMap, count: number): XY[] {
   const everywhere = Array.from({ length: map.width * map.height }, (_, i) => ({ x: Math.floor(i / map.height), y: i % map.height }));
   const besideDoors = (map.lineWalls ?? [])
     .filter((line) => line.kind === "door" && line.door !== "locked" && line.door !== "secret")
-    .flatMap(sidesOf)
+    .flatMap(sidesOfLine)
     .sort((one, other) => one.x - other.x || one.y - other.y);
   const tried = new Set<number>();
   let fallback: XY[] = [];

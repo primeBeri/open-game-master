@@ -56,6 +56,8 @@ export const paintRequestSchema = z.object({
 export const lightSchema = xy.extend({
   brightRadius: z.number().int().min(LIGHT_LIMITS.minRadius).max(LIGHT_LIMITS.maxRadius),
   dimRadius: z.number().int().min(LIGHT_LIMITS.minRadius).max(LIGHT_LIMITS.maxRadius),
+  // Where in the square an imported light burns (types.ts MapLight).
+  spot: z.object({ x: z.number(), y: z.number() }).optional(),
 });
 
 export const lightsRequestSchema = z.object({
