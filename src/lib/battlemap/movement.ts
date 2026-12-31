@@ -1,4 +1,5 @@
 import { footprintTiles, type Footprint } from "@/lib/battlemap/footprint";
+import { spaceStepClear, spaceWhole, type LineWalls } from "@/lib/battlemap/line-walls";
 import {
   blocksMoveFor,
   crawlExtra,
@@ -59,6 +60,13 @@ function stepOnto(
   traits: MoveTraits,
   fromIdx = -1,
 ): { cost: number; stop: boolean; brink?: true } | null {
+  const walls = lineWallsIn(traits);
+  const from = { x: fromIdx % width, y: Math.floor(fromIdx / width) };
+  // Whether the lines let a space this wide make the step.
+  const linesLet = (wide: Footprint) => !walls || fromIdx < 0 || spaceStepClear(walls, from, { x: nx, y: ny }, wide);
+  if (footprint === 1 && !linesLet(1)) {
+    return null;
+  }
   const passable = passableOf(traits);
   const squeeze = typeof traits === "object" && traits.squeeze === true;
   const idx = tileIndex(width, nx, ny);
@@ -80,16 +88,17 @@ function stepOnto(
     }
     return { cost: base, stop: true };
   }
-  if (standable(terrain, width, height, occupied, nx, ny, footprint, goalIdx, flying)) {
+  const whole = linesLet(footprint);
+  if (whole && standable(terrain, width, height, occupied, nx, ny, footprint, goalIdx, flying)) {
     return { cost: base, stop: true };
   }
-  if (standable(terrain, width, height, occupied, nx, ny, footprint, goalIdx, flying, passable)) {
+  if (whole && standable(terrain, width, height, occupied, nx, ny, footprint, goalIdx, flying, passable)) {
     return { cost: Math.max(base, 2), stop: false };
   }
   // One size smaller fits: squeezing through (SRD 5.1, Squeezing into a
   // Smaller Space), at double cost. Ending there leaves it squeezed.
   const smaller = (footprint - 1) as Footprint;
-  if (squeeze && standable(terrain, width, height, occupied, nx, ny, smaller, goalIdx, flying, passable)) {
+  if (squeeze && linesLet(smaller) && standable(terrain, width, height, occupied, nx, ny, smaller, goalIdx, flying, passable)) {
     return { cost: Math.max(base, 2), stop: true };
   }
   return null;
@@ -104,15 +113,17 @@ export function squeezedAt(
   occupied: Set<number>,
   at: XY,
   footprint: Footprint,
+  walls: LineWalls | null = null,
 ): boolean {
   if (footprint <= 1) {
     return false;
   }
-  return (
-    !standable(terrain, width, height, occupied, at.x, at.y, footprint, null, false) &&
-    standable(terrain, width, height, occupied, at.x, at.y, (footprint - 1) as Footprint, null, false)
-  );
+  const fits = (wide: Footprint) =>
+    standable(terrain, width, height, occupied, at.x, at.y, wide, null, false) && (!walls || spaceWhole(walls, at, wide));
+  return !fits(footprint) && fits((footprint - 1) as Footprint);
 }
+
+const lineWallsIn = (traits: MoveTraits): LineWalls | null => (typeof traits === "object" ? (traits.lineWalls ?? null) : null);
 
 // What a step onto (x, y) costs a mover of this footprint: the dearest
 // ground under any square of its space. An ogre whose far squares crossed
@@ -308,13 +319,18 @@ export function walkPathWithBudget(
   const passable = passableOf(swims);
   const footprint = space?.footprint ?? 1;
   const height = space?.height ?? Number.MAX_SAFE_INTEGER;
+  const walls = lineWallsIn(swims);
+  let before = from ?? null;
   let previous = from ? tileIndex(width, from.x, from.y) : -1;
   for (const step of path) {
     const here = tileIndex(width, step.x, step.y);
     const through = passable?.has(here) ?? false;
     const base = spaceStepCost(terrain, width, height, step, footprint, swims, previous);
     previous = here;
-    const squeezed = Boolean(space && footprint > 1 && squeezedAt(terrain, width, space.height, space.occupied, step, footprint));
+    // Through a gap in the lines it is squeezed on the step, wherever it lands.
+    const tight = Boolean(walls && before && footprint > 1 && !spaceStepClear(walls, before, step, footprint));
+    before = step;
+    const squeezed = tight || Boolean(space && footprint > 1 && squeezedAt(terrain, width, space.height, space.occupied, step, footprint));
     // A crawl pays one more for every square, as findPath priced the way
     // (SRD 5.1, Being Prone).
     const cost = (through || squeezed ? Math.max(base, 2) : base) + crawlExtra(swims);

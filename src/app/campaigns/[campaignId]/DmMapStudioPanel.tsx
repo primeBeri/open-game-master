@@ -35,6 +35,7 @@ import {
   useMapHotkeys,
   type MapTools,
 } from "@/app/campaigns/[campaignId]/MapToolbox";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import type { DoorStates, LightZone, MapLabel } from "@/lib/battlemap/scene";
 import { usePainter } from "@/app/campaigns/[campaignId]/usePainter";
 import { useMovingParts, type PartDeed } from "@/app/campaigns/[campaignId]/useMovingParts";
@@ -72,6 +73,7 @@ type StudioMap = {
   backdrop?: Backdrop | null;
   lights?: MapLight[];
   doors?: DoorStates;
+  lineWalls?: LineWall[];
   labels?: MapLabel[];
   zones?: LightZone[];
   overlayPath?: string;
@@ -472,6 +474,7 @@ export function DmMapStudioPanel({ campaignId }: { campaignId: string }) {
                 lights={board.lights}
                 labels={board.labels}
                 doors={board.doors}
+                lineWalls={board.lineWalls}
                 zones={board.zones}
                 overlayPath={board.overlayPath}
                 tool={canvasToolFor(tools, caps)}

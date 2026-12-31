@@ -63,13 +63,15 @@ import { movePet } from "@/lib/dm/pet-walk";
 import { petRefParts } from "@/lib/battlemap/pet-ref";
 import { endOwnTurn } from "@/lib/dm/encounter-tools";
 import { requestDmTurn } from "@/lib/dm/loop";
+import { openDoorsWalked } from "@/lib/dm/line-doors";
+import { lineDoorBy, squareOfLine, type LineWall } from "@/lib/battlemap/line-walls";
 
 export const runtime = "nodejs";
 
 // A locked door standing next to the mover or the destination is what
 // stopped a move that otherwise looked open.
 function lockedDoorNear(
-  map: { doors: Record<string, string>; drawnTerrain: string; width: number },
+  map: { doors: Record<string, string>; drawnTerrain: string; width: number; lineWalls: LineWall[] },
   from: { x: number; y: number },
   to: { x: number; y: number },
 ): { x: number; y: number } | null {
@@ -84,7 +86,9 @@ function lockedDoorNear(
       return { x: dx, y: dy };
     }
   }
-  return null;
+  const locked = (state: string) => state === "locked";
+  const line = lineDoorBy(map.lineWalls, from, locked) ?? lineDoorBy(map.lineWalls, to, locked);
+  return line ? squareOfLine(line) : null;
 }
 export const dynamic = "force-dynamic";
 
@@ -461,7 +465,8 @@ export async function POST(
   // On a scene only a board that answers a walk (an unseen wall, a trapdoor,
   // a set trap) needs to know its way.
   const springs = map.movingParts.length > 0 || map.spellZones.some(isSetTrap);
-  const planned = scene && !springs && !hasUnseen(map.drawnTerrain)
+  // So does one with doors a walk opens.
+  const planned = scene && !springs && !map.lineWalls.length && !hasUnseen(map.drawnTerrain)
     ? null
     : findPath(
         knownGround,
@@ -609,6 +614,14 @@ export async function POST(
     publishBattleMapUpdate(campaignId);
   }
 
+  // The closed doors walked through stand open, as far as the walk got.
+  const fellAt = opportunity.downedAt ? (way ?? []).findIndex((step) => step.x === opportunity.downedAt?.x && step.y === opportunity.downedAt?.y) + 1 : undefined;
+  const opened = openDoorsWalked(map, [from, ...(way ?? []).slice(0, fellAt)]);
+  if (opened.length) {
+    opened.forEach((at) => publishFx(campaignId, planDoorFx({ at, state: "open" })));
+    publishBattleMapUpdate(campaignId);
+  }
+
   // What the true ground answered: an unseen wall bumped, an unseen platform
   // stood on, and a step off the edge onto open air, which drops the walker
   // (src/lib/dm/drops.ts).
@@ -625,7 +638,7 @@ export async function POST(
   zoneEffects.push(...dragged, ...fell, ...followed.notes);
   // Fresh self view in the response saves the mover a follow-up fetch.
   const view = buildPlayerMapView(campaignId, user.id, { enemyNumbers: capsFor(context).enemyNumbers });
-  settle(view, unsaddled || opportunity.notes.length > 0 || zoneEffects.length > 0 || letGo.length > 0 || Boolean(opportunity.downedAt) || Boolean(truth?.felt.length), {
+  settle(view, unsaddled || opportunity.notes.length > 0 || zoneEffects.length > 0 || letGo.length > 0 || Boolean(opportunity.downedAt) || Boolean(truth?.felt.length) || opened.length > 0, {
     from,
     movedBefore: token.movedThisRound,
     carried: [...carried.map((entry) => ({ tokenId: entry.token.id, from: { x: entry.token.x, y: entry.token.y }, movedThisRound: entry.token.movedThisRound })), ...followed.moved],

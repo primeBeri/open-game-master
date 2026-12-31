@@ -455,6 +455,12 @@ export function replaceBattleMapTerrain(
   writeMapLineWalls("battle_maps", mapId, input.lineWalls ?? []);
 }
 
+// The live board's lines, after a door was opened, closed, locked or hidden.
+export function setBattleMapLineWalls(mapId: string, lines: readonly LineWall[]) {
+  keepRow("battle_maps", mapId);
+  writeMapLineWalls("battle_maps", mapId, lines);
+}
+
 // The skin a board is painted with, normalised on the way in like every
 // other JSON column here.
 export function setBattleMapSkin(mapId: string, skin: unknown) {

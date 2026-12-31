@@ -19,6 +19,7 @@ import {
   replaceBattleMapTerrain,
   setBattleMapBackdrop,
   setBattleMapMovingParts,
+  setBattleMapLineWalls,
   setBattleMapScene,
   setBattleMapTerrain,
   type BattleMap,
@@ -33,6 +34,7 @@ import type { MapSkin } from "@/lib/battlemap/skins";
 import { nearestOpenTile, paintTerrain } from "@/lib/battlemap/paint";
 import { compilePaint, emptyPaintIsFine, type PaintRequest } from "@/lib/battlemap/tools";
 import { normalizeMovingParts } from "@/lib/battlemap/moving-parts";
+import { turnLineDoor } from "@/lib/battlemap/line-walls";
 import { toggleDoor } from "@/lib/battlemap/scene";
 import { tileIndex, type AmbientLight, type XY } from "@/lib/battlemap/types";
 import type { BackdropTransform } from "@/lib/battlemap/backdrop";
@@ -358,6 +360,7 @@ export function studioState(campaign: Campaign) {
           skin: map.skin,
           dropFeet: map.dropFeet,
           movingParts: map.movingParts,
+          ...(map.lineWalls.length ? { lineWalls: map.lineWalls } : {}),
         }
       : null,
   };
@@ -406,7 +409,12 @@ export function setStudioScene(
   }
   let doors = map.doors;
   let door: string | null | undefined;
-  if (input.door) {
+  // A door kept as a line answers a tap on either square beside it.
+  const line = input.door ? turnLineDoor(map.lineWalls, input.door) : null;
+  if (line) {
+    setBattleMapLineWalls(map.id, line.lines);
+    door = line.state;
+  } else if (input.door) {
     const toggled = toggleDoor(doors, input.door, map.drawnTerrain, map.width, map.height);
     if ("error" in toggled) {
       return { error: toggled.error };
@@ -429,7 +437,7 @@ export function setStudioScene(
       campaign.id,
       planDoorFx({
         at: input.door,
-        state: door === "locked" ? "locked" : door === "secret" ? "secret" : "open",
+        state: door === "locked" || door === "secret" || door === "closed" ? door : "open",
       }),
     );
   }

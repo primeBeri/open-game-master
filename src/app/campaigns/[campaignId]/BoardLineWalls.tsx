@@ -1,5 +1,5 @@
 import type { LineWall } from "@/lib/battlemap/line-walls";
-import { LINE_WALL_COLOUR, LINE_WALL_EDGE, LINE_WALL_WIDTH } from "@/app/campaigns/[campaignId]/lineWallDraw";
+import { LINE_WALL_EDGE, LINE_WALL_WIDTH, lineWallLook } from "@/app/campaigns/[campaignId]/lineWallDraw";
 
 // The walls an imported map kept as lines, over the ground and under the
 // figures. Only a view that carries them draws any (view-types.ts lineWalls).
@@ -13,9 +13,20 @@ export function LineWallLayer({ lines, tile }: { lines: readonly LineWall[]; til
           <line key={index} {...ends(line)} />
         ))}
       </g>
-      {lines.map((line, index) => (
-        <line key={index} data-kind={line.kind} {...ends(line)} stroke={LINE_WALL_COLOUR[line.kind]} strokeWidth={LINE_WALL_WIDTH * tile} />
-      ))}
+      {lines.map((line, index) => {
+        const { colour, dash } = lineWallLook(line);
+        return (
+          <line
+            key={index}
+            data-kind={line.kind}
+            data-door={line.kind === "door" ? (line.door ?? "closed") : undefined}
+            {...ends(line)}
+            stroke={colour}
+            strokeWidth={LINE_WALL_WIDTH * tile}
+            strokeDasharray={dash?.map((part) => part * tile).join(" ")}
+          />
+        );
+      })}
     </g>
   );
 }

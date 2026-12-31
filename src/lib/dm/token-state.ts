@@ -3,6 +3,7 @@
 // into a space one size too small. Split from map-tools.ts, which re-exports
 // landTheFlightless for its callers.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { settleDrops } from "@/lib/dm/drops";
 import { getCampaignById, type Campaign } from "@/lib/db/campaigns";
 import { getActiveBoard, getActiveEncounter, listEnemies, patchEnemyConditions } from "@/lib/db/encounters";
@@ -130,7 +131,7 @@ export function settleSqueezing(campaignId: string) {
     if (!sheet || (footprint === 1 && !held)) {
       continue;
     }
-    const squeezed = squeezedAt(map.terrain, map.width, map.height, occupiedTiles(map, tokens, token, footprintOf), token, footprint);
+    const squeezed = squeezedAt(map.terrain, map.width, map.height, occupiedTiles(map, tokens, token, footprintOf), token, footprint, lineWallsOf(map));
     if (squeezed === held) {
       continue;
     }

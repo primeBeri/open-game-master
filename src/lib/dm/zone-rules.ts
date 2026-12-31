@@ -8,6 +8,7 @@
 // Off the map there are no areas: every answer is "nothing to add".
 // Must not import encounter-tools, map-tools, pc-attack or mutations.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { seeThroughUnseenWalls } from "@/lib/battlemap/unseen";
 import { getBattleMapForEncounter, getTokenByRef, type BattleMap } from "@/lib/db/battle-maps";
 import { getActiveBoard, getActiveEncounter, getEnemy } from "@/lib/db/encounters";
@@ -67,7 +68,12 @@ function moverOf(map: BattleMap, moverKind: string, moverRef: string | undefined
 // spells on the mover change of its walk (Freedom of Movement, Spider Climb,
 // Water Walk; a Wind Wall barring a small flyer). `moverRef` names the
 // mover; without it only the areas' own costs apply.
-export function withZoneSteps(traits: MoveTraits, map: BattleMap, moverKind: string, moverRef?: string): MoveTraits {
+//
+// The lines an imported map keeps its walls as come with them: whoever walks by
+// these traits is stopped by the board's lines (line-walls.ts).
+export function withZoneSteps(walking: MoveTraits, map: BattleMap, moverKind: string, moverRef?: string): MoveTraits {
+  const lineWalls = lineWallsOf(map);
+  const traits: MoveTraits = lineWalls ? { ...(typeof walking === "object" ? walking : { swims: walking }), lineWalls } : walking;
   const mover = moverOf(map, moverKind, moverRef);
   const zones = zonesOf(map);
   const own = moverSpellTraits(mover);

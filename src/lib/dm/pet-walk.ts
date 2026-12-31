@@ -14,6 +14,7 @@
 // attacks it draws (opportunity-pets.ts) and the areas it enters
 // (zone-triggers.ts). A pet has no turn in the order; it moves on its owner's.
 
+import { openDoorsWalked } from "@/lib/dm/line-doors";
 import { footprintDistance } from "@/lib/battlemap/footprint";
 import { hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { findPath, reachableTiles, walkPathWithBudget } from "@/lib/battlemap/movement";
@@ -75,6 +76,7 @@ function walk(walker: PetWalker, ways: PetWays, path: XY[], budget: number): Ste
   if (getToken(token.id)) {
     moveToken(token.id, at.x, at.y, scene ? 0 : token.movedThisRound + spent, token.movement === "walk" ? [from, ...done] : undefined);
   }
+  openDoorsWalked(map, [from, ...done]);
   publishEphemeral(campaign.id, "battle_map_updated", {});
   const zones = struck.stoppedAt || scene ? [] : petZonesAfterMove(campaign, encounter.id, owner.id, pet.name, from, done);
   const now = getToken(token.id);

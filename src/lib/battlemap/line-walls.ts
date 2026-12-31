@@ -22,6 +22,7 @@
 //
 // Pure, so scripts/test-line-walls.mjs drives it with no database.
 
+import type { Footprint } from "@/lib/battlemap/footprint";
 import type { XY } from "@/lib/battlemap/types";
 
 export type LineDoor = "open" | "closed" | "locked" | "secret";
@@ -106,6 +107,25 @@ export function indexLineWalls(lines: readonly LineWall[], width: number, height
   return walls;
 }
 
+const indexed = new WeakMap<readonly LineWall[], LineWalls>();
+
+// A map's lines ready to be asked, or null for a map that has none, which is
+// how every rule knows to answer from the squares alone. The lines of one map
+// are read far more often than they change, so the index is kept with them.
+export function lineWallsOf(map: { lineWalls?: readonly LineWall[]; width: number; height: number }): LineWalls | null {
+  const lines = map.lineWalls;
+  if (!lines?.length) {
+    return null;
+  }
+  const kept = indexed.get(lines);
+  if (kept && kept.width === map.width && kept.height === map.height) {
+    return kept;
+  }
+  const walls = indexLineWalls(lines, map.width, map.height);
+  indexed.set(lines, walls);
+  return walls;
+}
+
 // Which side of the line a-b the point is on, as its distance from it.
 function side(a: XY, b: XY, point: XY): number {
   const dx = b.x - a.x;
@@ -155,6 +175,30 @@ export function stepClear(walls: LineWalls, from: XY, to: XY): boolean {
   return clear(walls, centreOf(from), centreOf(to), stopsStep);
 }
 
+// Whether a creature this many squares wide may take the step with its whole
+// space, and stand whole where it lands: no line runs between its own squares.
+export function spaceStepClear(walls: LineWalls, from: XY, to: XY, footprint: Footprint): boolean {
+  return (
+    offsets(footprint).every((by) => stepClear(walls, plus(from, by), plus(to, by))) && spaceWhole(walls, to, footprint)
+  );
+}
+
+// Whether no line runs between the squares a creature covers.
+export function spaceWhole(walls: LineWalls, at: XY, footprint: Footprint): boolean {
+  return offsets(footprint).every((by) => {
+    const square = plus(at, by);
+    return (
+      (by.x + 1 >= footprint || stepClear(walls, square, { x: square.x + 1, y: square.y })) &&
+      (by.y + 1 >= footprint || stepClear(walls, square, { x: square.x, y: square.y + 1 }))
+    );
+  });
+}
+
+const plus = (a: XY, b: XY): XY => ({ x: a.x + b.x, y: a.y + b.y });
+
+const offsets = (footprint: Footprint): XY[] =>
+  Array.from({ length: footprint * footprint }, (_, i) => ({ x: i % footprint, y: Math.floor(i / footprint) }));
+
 function lookPoints(walls: LineWalls, square: XY): XY[] {
   const centre = centreOf(square);
   return CORNERS.map((corner) => ({ x: square.x + corner.x, y: square.y + corner.y })).filter((point) =>
@@ -171,6 +215,73 @@ export function sightClear(walls: LineWalls, from: XY, to: XY): boolean {
   const looksOf = (square: XY) => walls.looks[square.y * walls.width + square.x] ?? [];
   const ends = looksOf(to);
   return looksOf(from).some((start) => ends.some((end) => clear(walls, start, end, stopsSight)));
+}
+
+// The lines after a walk, square by square from where it began: every closed
+// door it went through stands open. Null when it went through none.
+export function openCrossedDoors(lines: readonly LineWall[], way: readonly XY[]): { lines: LineWall[]; opened: LineWall[] } | null {
+  const opened: LineWall[] = [];
+  const after = lines.map((line): LineWall => {
+    const crossed =
+      line.kind === "door" &&
+      doorOf(line) === "closed" &&
+      way.some((square, index) => index > 0 && meets(centreOf(way[index - 1]), centreOf(square), line.a, line.b));
+    if (!crossed) {
+      return line;
+    }
+    const open: LineWall = { ...line, kind: "door", door: "open" };
+    opened.push(open);
+    return open;
+  });
+  return opened.length ? { lines: after, opened } : null;
+}
+
+// How far from the middle of a tapped square its door may run: the square's
+// own edges, and a little over for one drawn just outside them.
+const TAP_REACH = 0.75;
+
+function distanceTo(point: XY, line: LineWall): number {
+  const dx = line.b.x - line.a.x;
+  const dy = line.b.y - line.a.y;
+  const along = ((point.x - line.a.x) * dx + (point.y - line.a.y) * dy) / (dx * dx + dy * dy);
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(point.x - (line.a.x + dx * t), point.y - (line.a.y + dy * t));
+}
+
+// The door that runs by a square, the nearest to its middle, or null.
+export function lineDoorBy(lines: readonly LineWall[], square: XY, wanted: (door: LineDoor) => boolean = () => true): LineWall | null {
+  const centre = centreOf(square);
+  let nearest: { line: LineWall; apart: number } | null = null;
+  for (const line of lines) {
+    const door = doorOf(line);
+    const apart = door && wanted(door) ? distanceTo(centre, line) : Infinity;
+    if (apart <= TAP_REACH && (!nearest || apart < nearest.apart)) {
+      nearest = { line, apart };
+    }
+  }
+  return nearest?.line ?? null;
+}
+
+const NEXT_DOOR: Record<LineDoor, LineDoor> = { closed: "open", open: "locked", locked: "secret", secret: "closed" };
+
+// One tap by a door walks it round, as a tap on a painted one does
+// (scene.ts toggleDoor): closed, open, locked, secret. Null with no door there.
+export function turnLineDoor(lines: readonly LineWall[], square: XY): { lines: LineWall[]; state: LineDoor } | null {
+  const door = lineDoorBy(lines, square);
+  if (!door) {
+    return null;
+  }
+  const state = NEXT_DOOR[doorOf(door) ?? "closed"];
+  return { lines: withDoor(lines, door, state), state };
+}
+
+function withDoor(lines: readonly LineWall[], door: LineWall, state: LineDoor): LineWall[] {
+  return lines.map((line) => (line === door ? { a: line.a, b: line.b, kind: "door", door: state } : line));
+}
+
+// A square to name a line by: the one its middle lies in.
+export function squareOfLine(line: LineWall): XY {
+  return { x: Math.floor((line.a.x + line.b.x) / 2), y: Math.floor((line.a.y + line.b.y) / 2) };
 }
 
 const DOOR_STATES: readonly unknown[] = ["open", "closed", "locked", "secret"] satisfies LineDoor[];

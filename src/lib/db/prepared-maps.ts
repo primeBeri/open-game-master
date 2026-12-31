@@ -337,6 +337,8 @@ export type PreparedMapPatch = {
   // Replaces the whole list (src/lib/battlemap/moving-parts.ts).
   // Cleaned against the map as it is written.
   movingParts?: unknown;
+  // Replaces the whole list of line walls (src/lib/battlemap/line-walls.ts).
+  lineWalls?: LineWall[];
 };
 
 function setPreparedMapOutdoors(mapId: string, outdoors: boolean | null) {
@@ -446,6 +448,9 @@ export function updatePreparedMap(
   }
   if (patch.movingParts !== undefined) {
     setPreparedMapMovingParts(mapId, patch.movingParts, existing.width, existing.height);
+  }
+  if (patch.lineWalls !== undefined) {
+    writeMapLineWalls("prepared_maps", mapId, patch.lineWalls);
   }
   if (patch.scene?.drawings !== undefined) {
     setPreparedMapDrawings(mapId, scene.drawings);

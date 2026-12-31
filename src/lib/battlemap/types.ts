@@ -1,3 +1,5 @@
+import type { LineWalls } from "@/lib/battlemap/line-walls";
+
 // Tactical battle map primitives. Terrain is a row-major string, one char
 // per tile, so it stores and diffs cheaply and serializes for the DM prompt
 // as-is. All modules in this directory except view.ts are pure (no DB) so
@@ -244,6 +246,9 @@ export type MoveTraits =
       // What a spell area makes of a step (src/lib/battlemap/zones.ts
       // zoneStepCost): the step's cost from square `from` (-1 unknown) onto `to`.
       zoneStep?: (from: number, to: number, cost: number) => number;
+      // The walls an imported map kept as lines (line-walls.ts), which stop a
+      // step between two open squares. Null or absent on every other map.
+      lineWalls?: LineWalls | null;
       // Crawling while prone: every square moved costs one more on top of
       // what it costs on foot, so rough ground crawled costs 3 (SRD 5.1,
       // Being Prone).

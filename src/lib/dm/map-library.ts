@@ -34,6 +34,7 @@ import {
 import { nearestOpenTile, paintTerrain } from "@/lib/battlemap/paint";
 import { compilePaint, emptyPaintIsFine, type PaintRequest } from "@/lib/battlemap/tools";
 import { normalizeLights, toggleLight, type LightToggle } from "@/lib/battlemap/lights";
+import { turnLineDoor } from "@/lib/battlemap/line-walls";
 import { toggleDoor, type SceneAmbience } from "@/lib/battlemap/scene";
 import { handleSetAmbience } from "@/lib/dm/ambience-tools";
 import { parseUvtt } from "@/lib/battlemap/uvtt";
@@ -246,7 +247,10 @@ export function setLibraryScene(
   }
   let doors = map.doors;
   let door: string | null | undefined;
-  if (input.door) {
+  const line = input.door ? turnLineDoor(map.lineWalls, input.door) : null;
+  if (line) {
+    door = line.state;
+  } else if (input.door) {
     const toggled = toggleDoor(doors, input.door, map.terrain, map.width, map.height);
     if ("error" in toggled) {
       return { error: toggled.error };
@@ -255,6 +259,7 @@ export function setLibraryScene(
     door = toggled.state;
   }
   const updated = updatePreparedMap(campaign.id, mapId, {
+    ...(line ? { lineWalls: line.lines } : {}),
     scene: {
       doors,
       ...(input.labels !== undefined ? { labels: input.labels as PreparedMap["labels"] } : {}),

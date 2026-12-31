@@ -1,3 +1,4 @@
+import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import type { Campaign } from "@/lib/db/campaigns";
 import { COWERING } from "@/lib/srd/genre-b-conditions";
 import { allyBeside } from "@/lib/dm/side-allies";
@@ -173,11 +174,6 @@ function largeApproach(
   return best ? findPath(map.terrain, map.width, map.height, occupied, origin, best.at, footprint, false, traits) : null;
 }
 
-function walkedPart(path: XY[], landing: XY) {
-  const at = path.findIndex((step) => step.x === landing.x && step.y === landing.y);
-  return at >= 0 ? path.slice(0, at + 1) : path;
-}
-
 export function approachTarget(
   campaign: Campaign,
   encounterId: string,
@@ -321,6 +317,7 @@ export function approachTarget(
     if (landing.x !== origin.x || landing.y !== origin.y) {
       moveToken(attacker.id, landing.x, landing.y, attacker.movedThisRound + cost,
         attacker.movement === "walk" ? [origin, ...walked] : undefined);
+      openDoorsWalked(map, [origin, ...walked]);
       publishEphemeral(campaign.id, "battle_map_updated", {});
       // The spell areas it walked into (src/lib/dm/zone-triggers.ts).
       provoked.push(...zonesAfterMove(campaign, encounterId, { kind: "enemy", refId: walker.id }, origin, walked.length ? walked : [landing]));

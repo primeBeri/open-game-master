@@ -1,3 +1,4 @@
+import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import { copyNamed } from "@/lib/dm/encounter-logic";
 import { opportunityThreats } from "@/lib/dm/opportunity-warning";
 import { firstAsk, provokingMoveRefusal } from "@/lib/dm/provoking-move-logic";
@@ -380,6 +381,7 @@ export function walkCharacter(
     publishEphemeral(campaign.id, "battle_map_updated", {});
   }
   const landed = opportunity.downedAt ?? walk.at;
+  openDoorsWalked(map, [origin, ...walkedPart(walked, landed)]);
   // The walk was made, so the readied move is released, struck down or not.
   const released = readied ? readied.release() : {};
   const zoneEffects = opportunity.downedAt ? [] : zonesAfterMove(campaign, encounter.id, { kind: "pc", refId: sheet.id }, origin, walked, { careful: options.careful });

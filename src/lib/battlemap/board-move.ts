@@ -8,6 +8,7 @@
 // lights (src/lib/battlemap/view.ts reachableCost, the same reachableTiles
 // the move route asks), and the ruler reads that: what it promises is what
 // the route charges. Pure, tested by scripts/test-enforce-zones-ui.mjs.
+import { lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
 import { findPath } from "@/lib/battlemap/movement";
 import { chebyshev, stepCost, tileAt, tileIndex, TILE_FEET, type XY } from "@/lib/battlemap/types";
 import { jumpLine } from "@/lib/srd/jump";
@@ -26,6 +27,8 @@ export type RulerView = {
   terrain: string;
   width: number;
   height: number;
+  // The walls this viewer is shown that are lines (view-types.ts).
+  lineWalls?: LineWall[];
   tokens: Array<{ id: string; x: number; y: number }>;
   reachable: number[];
   // The server's cost in squares of each reachable square, in the same
@@ -84,7 +87,7 @@ export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boo
   const occupied = new Set(
     view.tokens.filter((token) => token.id !== from.id).map((token) => token.y * view.width + token.x),
   );
-  const drawn = () => findPath(view.terrain, view.width, view.height, occupied, from, hover);
+  const drawn = () => findPath(view.terrain, view.width, view.height, occupied, from, hover, 1, false, { lineWalls: lineWallsOf(view) });
   const costs = spends && view.reachableCost && view.reachableCost.length === view.reachable.length
     ? new Map(view.reachable.map((cell, index) => [cell, view.reachableCost![index]]))
     : null;

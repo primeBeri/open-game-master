@@ -7,8 +7,26 @@ import { normalizeLineWalls, type LineWall } from "@/lib/battlemap/line-walls";
 
 type MapTable = "prepared_maps" | "battle_maps";
 
+// The lines last read, by the stored text: a board's row is read many times a
+// turn, and the same lines must come back as the same list for the index kept
+// with them (line-walls.ts lineWallsOf) to be found again. Nobody writes to a
+// list handed out.
+const CAPACITY = 16;
+const read = new Map<string, LineWall[]>();
+
 export function readMapLineWalls(row: { line_walls_json?: string | null; width: number; height: number }): LineWall[] {
-  return normalizeLineWalls(parseJson<unknown>(row.line_walls_json ?? "[]", []), row.width, row.height);
+  const text = row.line_walls_json ?? "[]";
+  if (text === "[]") {
+    return [];
+  }
+  const key = `${row.width}x${row.height}|${text}`;
+  const lines = read.get(key) ?? normalizeLineWalls(parseJson<unknown>(text, []), row.width, row.height);
+  read.delete(key);
+  read.set(key, lines);
+  if (read.size > CAPACITY) {
+    read.delete(read.keys().next().value!);
+  }
+  return lines;
 }
 
 export function writeMapLineWalls(table: MapTable, mapId: string, lines: readonly LineWall[]): void {

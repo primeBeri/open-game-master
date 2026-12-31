@@ -1,3 +1,5 @@
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
+import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import { isPetToken } from "@/lib/battlemap/pet-ref";
 import { petOfRef, petStandsAble } from "@/lib/dm/pet-on-board";
 import { placedByHand } from "@/lib/dm/pet-token";
@@ -708,11 +710,6 @@ function resolveMoveTarget(
 }
 
 // The squares of a path up to and including the one landed on.
-function walkedPart(path: Array<{ x: number; y: number }>, landing: { x: number; y: number }) {
-  const at = path.findIndex((step) => step.x === landing.x && step.y === landing.y);
-  return at >= 0 ? path.slice(0, at + 1) : path;
-}
-
 function scoutScene(campaign: Campaign, scene: Encounter, rawArguments: string): ToolResult | null {
   const map = getBattleMapForEncounter(scene.id);
   try {
@@ -972,7 +969,7 @@ export function handleMoveToken(
   const traits =
     resolved.kind === "enemy" && !args.forced
       ? enemyMoveTraits(map.width, tokens, allowance?.fly ? { ...resolved.token, movement: "fly" } : resolved.token, encounter.id)
-      : withBrink(false);
+      : withBrink({ lineWalls: lineWallsOf(map) });
   // A frightened or turned enemy takes a way that never comes nearer what
   // it fears, when there is one: the cheapest path stepped closer first, and
   // the walk stopped there (issue #621, a turned zombie that could not run).
@@ -1144,6 +1141,7 @@ export function handleMoveToken(
       : (getTokenByRef(map.id, moverId)?.movedThisRound ?? resolved.token.movedThisRound),
     !args.forced && !allowance?.fly && resolved.token.movement === "walk" ? [origin, ...walked] : undefined,
   );
+  openDoorsWalked(map, [origin, ...walked]);
   // A flight takes it up: it stays aloft where it lands (set_movement).
   if (allowance?.fly && resolved.token.movement !== "fly") {
     setTokenMovement(resolved.token.id, "fly");
@@ -1182,7 +1180,7 @@ export function handleMoveToken(
   // A large creature that ended its move where only one size smaller fits is
   // squeezing (SRD 5.1); one that has room again is not.
   if (resolved.kind === "enemy" && resolved.enemy) {
-    markSqueezing(campaign.id, resolved.enemy.id, squeezedAt(map.terrain, map.width, map.height, occupied, landing, moverFootprint));
+    markSqueezing(campaign.id, resolved.enemy.id, squeezedAt(map.terrain, map.width, map.height, occupied, landing, moverFootprint, lineWallsOf(map)));
   }
   // The spell areas walked (or pushed) into: their saves and damage (zone-triggers.ts).
   // The creature walking is the one that walked in: a mount under its rider, not the rider whose token it moves.
