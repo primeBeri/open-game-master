@@ -1,3 +1,4 @@
+import { lineWallSpawns, restandByLines } from "@/lib/battlemap/line-walls-spawn";
 import { asDrawn } from "@/lib/battlemap/moving-parts-plan";
 import { seatBigFoes, seatMountedParty } from "@/lib/dm/mount-space";
 import { isOnePageDungeon, parseOnePageDungeon } from "@/lib/battlemap/watabou";
@@ -422,6 +423,10 @@ export function captureBoardIntoLibrary(
 // a running fight means by it.
 function restandOnPrepared(mapId: string, map: PreparedMap) {
   const tokens = listTokens(mapId);
+  if (map.lineWalls.length) {
+    restandByLines(map, tokens).forEach((spot, token) => moveToken(token.id, spot.x, spot.y, 0));
+    return;
+  }
   const taken = new Set<number>();
   for (const token of tokens) {
     const from = {
@@ -562,7 +567,9 @@ export function openSceneOnPreparedMap(
     movingParts: prepared.movingParts,
     lineWalls: prepared.lineWalls,
   });
-  const spawns = partySpawnTiles(prepared.terrain, prepared.width, prepared.height, sheets.length);
+  const spawns = prepared.lineWalls.length
+    ? lineWallSpawns(prepared, sheets.length)
+    : partySpawnTiles(prepared.terrain, prepared.width, prepared.height, sheets.length);
   const fallback: XY = spawns[0] ?? { x: 1, y: 1 };
   // In the order of the party's travel formation (issue 230).
   const { spots } = placeByFormation(sheets, spawns, [], getParty(campaign.id).marchingOrder);

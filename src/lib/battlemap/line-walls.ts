@@ -175,6 +175,12 @@ export function stepClear(walls: LineWalls, from: XY, to: XY): boolean {
   return clear(walls, centreOf(from), centreOf(to), stopsStep);
 }
 
+// Whether nothing at all stands on the step: what a push, a leap or a thrown
+// thing needs, since none of them opens a door.
+export function flungClear(walls: LineWalls, from: XY, to: XY, footprint: Footprint = 1): boolean {
+  return offsets(footprint).every((by) => clear(walls, centreOf(plus(from, by)), centreOf(plus(to, by)), (line) => doorOf(line) !== "open"));
+}
+
 // Whether a creature this many squares wide may take the step with its whole
 // space, and stand whole where it lands: no line runs between its own squares.
 export function spaceStepClear(walls: LineWalls, from: XY, to: XY, footprint: Footprint): boolean {

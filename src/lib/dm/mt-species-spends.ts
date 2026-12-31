@@ -39,6 +39,7 @@
 //
 // Called from the use_resource arm of src/lib/dm/mutations.ts before the
 // generic path; must not import mutations.ts.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { dieParts, dieSaid, featureUsed, saveSaid, sheetTarget } from "@/lib/roll-parts";
 import { holdsTinker, tinker } from "@/lib/dm/rock-gnome-tinker";
 import type { Campaign } from "@/lib/db/campaigns";
@@ -455,6 +456,7 @@ function rabbitHop(campaign: Campaign, sheet: CharacterSheet, args: SpeciesSpend
     terrain: map.terrain,
     width: map.width,
     height: map.height,
+    lineWalls: lineWallsOf(map),
     occupied: occupiedTiles(map, listTokens(map.id), token, footprintLookup(enemiesById)),
     from: token,
     to: { x: args.x, y: args.y },

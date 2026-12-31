@@ -187,7 +187,7 @@ function sightByLight(input: {
     terrain: map.terrain,
     width: map.width,
     height: map.height,
-    lineWalls: lineWallsOf(map),
+    lineWalls: map.lineWalls,
     ambient,
     zones: patches,
     obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity,
@@ -252,7 +252,7 @@ export function standsInDarkness(campaignId: string, encounterId: string, refId:
   if ((zones.length ? ambientAt(zones, at.x, at.y, ambient) : ambient) !== "dark") {
     return false;
   }
-  const vision = { terrain: map.terrain, width: map.width, height: map.height, lineWalls: lineWallsOf(map), ambient, zones, obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity, id: map.id };
+  const vision = { terrain: map.terrain, width: map.width, height: map.height, lineWalls: map.lineWalls, ambient, zones, obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity, id: map.id };
   return !cachedLitTiles(vision, listTokens(map.id), lightSourcesWithZones(map)).has(tileIndex(map.width, at.x, at.y));
 }
 

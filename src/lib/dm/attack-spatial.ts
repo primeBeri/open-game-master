@@ -71,6 +71,13 @@ export function wallBetween(encounterId: string, refA: string, refB: string): bo
   return walledApart(map, a, b);
 }
 
+// The same for what a spell or a reaction needs, a clear path: toe to toe
+// nothing stands between two creatures but a wall that is a line.
+export function pathWalled(encounterId: string, refA: string, refB: string): boolean {
+  const lined = Boolean(getBattleMapForEncounter(encounterId)?.lineWalls.length);
+  return (lined || (tilesBetween(encounterId, refA, refB) ?? 0) > 1) && wallBetween(encounterId, refA, refB);
+}
+
 const walledApart = (map: BattleMap, a: BattleToken, b: BattleToken) =>
   !hasLineOfSightBetween(map.terrain, map.width, spaceOf(a), spaceOf(b), lineWallsOf(map));
 
@@ -107,7 +114,7 @@ export function reachWalled(encounterId: string, reactorRef: string, walkerRef: 
     return false;
   }
   const walker = { ...token, x: walkerAt.x, y: walkerAt.y };
-  return tilesApart(reactor, walker) > 1 && !hasLineOfSightBetween(map.terrain, map.width, spaceOf(reactor), spaceOf(walker), lineWallsOf(map));
+  return (map.lineWalls.length > 0 || tilesApart(reactor, walker) > 1) && !hasLineOfSightBetween(map.terrain, map.width, spaceOf(reactor), spaceOf(walker), lineWallsOf(map));
 }
 
 // The side a token's creature fights on while it threatens (alive, able to

@@ -16,6 +16,7 @@
 // roll row and its damage lands through spell-aura.ts hurtEnemy. Returns
 // the lines for the table.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { chainedInPlace } from "@/lib/dm/zone-rules";
 import { mountMoved, wentWithMount } from "@/lib/dm/mount-moved";
 import { pushedFromSaddle } from "@/lib/dm/pc-rider-push";
@@ -147,7 +148,7 @@ function pushAlong(map: BattleMap, zone: SpellZone, token: BattleToken, feet: nu
   const path: XY[] = [];
   for (let step = 0; step < Math.floor(feet / 5); step += 1) {
     const next = { x: at.x + ux, y: at.y + uy };
-    const onto = pushedOnto(map.terrain, map.width, map.height, at, next, wide);
+    const onto = pushedOnto(map.terrain, map.width, map.height, at, next, wide, lineWallsOf(map));
     if (spaceRefusal(map, taken, next, wide, true) || onto === "wall") {
       break;
     }

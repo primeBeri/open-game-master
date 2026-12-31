@@ -1,4 +1,4 @@
-import type { LineWalls } from "@/lib/battlemap/line-walls";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import { litTiles, type MapForVision } from "@/lib/battlemap/los";
 import { carriedDimRadius, type BattleToken, type MapLight } from "@/lib/battlemap/types";
 
@@ -15,11 +15,11 @@ const CAPACITY = 32;
 
 const cache = new Map<string, Set<number>>();
 
-// A map's lines, doors and all, by the index kept for them: one that changed
-// is another index (line-walls.ts lineWallsOf).
-const stamps = new WeakMap<LineWalls, number>();
+// A map's lines, doors and all, by the list they were read as: lines that
+// changed are another list (src/lib/db/map-line-walls.ts).
+const stamps = new WeakMap<readonly LineWall[], number>();
 let lastStamp = 0;
-function stampOf(walls: LineWalls): number {
+function stampOf(walls: readonly LineWall[]): number {
   const stamp = stamps.get(walls) ?? (lastStamp += 1);
   stamps.set(walls, stamp);
   return stamp;
@@ -37,7 +37,7 @@ function fnv1a(text: string): string {
 }
 
 export function litTilesKey(
-  map: Pick<MapForVision, "terrain" | "width" | "height"> & { id: string; lineWalls?: LineWalls | null },
+  map: Pick<MapForVision, "terrain" | "width" | "height"> & { id: string; lineWalls?: readonly LineWall[] },
   tokens: BattleToken[],
   lights: MapLight[],
 ): string {
@@ -49,7 +49,7 @@ export function litTilesKey(
   const fixed = lights
     .map((light) => `${light.x},${light.y},${light.brightRadius},${light.dimRadius}`)
     .join(";");
-  return `${map.id}|${map.width}x${map.height}|${map.terrain.length}:${fnv1a(map.terrain)}|${fixed}|${carried}${map.lineWalls ? `|${stampOf(map.lineWalls)}` : ""}`;
+  return `${map.id}|${map.width}x${map.height}|${map.terrain.length}:${fnv1a(map.terrain)}|${fixed}|${carried}${map.lineWalls?.length ? `|${stampOf(map.lineWalls)}` : ""}`;
 }
 
 export function cachedLitTiles(

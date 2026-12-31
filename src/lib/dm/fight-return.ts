@@ -7,7 +7,7 @@ import { forgetRemoval, getRemoval, type FightRemoval } from "@/lib/db/fight-rem
 import { getSheetById } from "@/lib/db/sheets";
 import { deleteRow, insertRow, readRow, writeRow, type KeptRow, type Row } from "@/lib/db/turn-rows";
 import { enemyFootprint } from "@/lib/battlemap/footprint";
-import { nearestOpenTile } from "@/lib/battlemap/paint";
+import { nearestWalkable } from "@/lib/battlemap/line-walls-spawn";
 import { footprintLookup, occupiedTiles } from "@/lib/battlemap/view";
 import { publishPersisted } from "@/lib/events";
 import { textKey } from "@/lib/language/text-logic";
@@ -94,7 +94,7 @@ function conditionsNow(row: Row, removal: FightRemoval, campaignId: string): Row
 function spotFor(map: BattleMap, enemy: EncounterEnemy, stood: { x: number; y: number }) {
   const footprints = footprintLookup(new Map(listEnemies(enemy.encounterId).map((entry) => [entry.id, entry])));
   const from = { x: Math.min(stood.x, map.width - 1), y: Math.min(stood.y, map.height - 1) };
-  return nearestOpenTile(map.terrain, map.width, map.height, from, occupiedTiles(map, listTokens(map.id), null, footprints), enemyFootprint(enemy));
+  return nearestWalkable(map, from, occupiedTiles(map, listTokens(map.id), null, footprints), enemyFootprint(enemy));
 }
 
 function standAgain(campaign: Campaign, enemy: EncounterEnemy, removal: FightRemoval) {

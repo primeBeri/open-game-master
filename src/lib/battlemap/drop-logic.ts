@@ -1,3 +1,4 @@
+import { flungClear, type LineWalls } from "@/lib/battlemap/line-walls";
 import { footprintTiles, type Footprint } from "@/lib/battlemap/footprint";
 import { isConditionNamed } from "@/lib/srd/feature-names";
 import { TERRAIN, inBounds, isDrop, tileIndex, type XY } from "@/lib/battlemap/types";
@@ -51,8 +52,12 @@ export function inPit(terrain: string, width: number, height: number, at: XY, fo
 
 // What the next square of a push does to a creature: it goes no farther once
 // it is out over the drop or in a pit it was not in, and one already down a
-// pit is only shoved along its floor, held by the wall.
-export function pushedOnto(terrain: string, width: number, height: number, at: XY, next: XY, footprint: Footprint): "wall" | "falls" | "on" {
+// pit is only shoved along its floor, held by the wall. `walls`: the lines the
+// map keeps its walls as (line-walls.ts), which hold it where it is.
+export function pushedOnto(terrain: string, width: number, height: number, at: XY, next: XY, footprint: Footprint, walls: LineWalls | null = null): "wall" | "falls" | "on" {
+  if (walls && !flungClear(walls, at, next, footprint)) {
+    return "wall";
+  }
   const down = inPit(terrain, width, height, at, footprint);
   const below = inPit(terrain, width, height, next, footprint);
   if (down) {

@@ -8,6 +8,7 @@
 // and only once the jump could be made at all: a die too small lands the
 // jumper where it reaches, on the same line.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import type { Campaign } from "@/lib/db/campaigns";
 import { addFound, getTokenByRef, listTokens, moveToken, type BattleMap } from "@/lib/db/battle-maps";
 import { knownTerrain } from "@/lib/battlemap/unseen";
@@ -72,6 +73,7 @@ export function jumpMove(input: {
       terrain: known,
       width: map.width,
       height: map.height,
+      lineWalls: lineWallsOf(map),
       occupied,
       from: token,
       to: target,

@@ -56,7 +56,7 @@ import { bindsWorthResisting } from "@/lib/dm/legendary-logic";
 import { hurtEnemy } from "@/lib/dm/spell-aura";
 import { unseenBecause, unseenByConditions, withinFeet } from "@/lib/dm/authored-saves";
 import { darknessNear, dispelZones, placeSpellZone } from "@/lib/dm/zone-cast";
-import { tilesBetween, wallBetween } from "@/lib/dm/attack-spatial";
+import { pathWalled } from "@/lib/dm/attack-spatial";
 import { rerollLastSave, swarmPush } from "@/lib/dm/authored-spend-more";
 import { summonSteelDefender } from "@/lib/dm/summon-defender";
 import { DANCING_ITEM, summonDancingItem } from "@/lib/dm/summon-arcane";
@@ -1120,7 +1120,7 @@ function saveAreaSaves(ctx: SpendContext, does: Extract<SpendDoes, { kind: "save
       (!does.seesOrHears || !(enemy.conditions.some((entry) => isConditionNamed(entry, "deafened")) && unseenBecause(encounter.id, enemy, sheet))) &&
       // Total cover: a wall of the board between them (as cast-reach.ts reads
       // it, past the squares beside the holder).
-      (!does.coverShields || !((tilesBetween(encounter.id, sheet.id, enemy.id) ?? 0) > 1 && wallBetween(encounter.id, sheet.id, enemy.id))) &&
+      (!does.coverShields || !pathWalled(encounter.id, sheet.id, enemy.id)) &&
       !swallowCoverBetween(sheet.id, enemy.id) &&
       (!does.types || does.types.includes(creatureTypeOf(enemy.stats))),
   );

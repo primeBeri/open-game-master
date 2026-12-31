@@ -1,3 +1,4 @@
+import type { LineWalls } from "@/lib/battlemap/line-walls";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { reachableTiles } from "@/lib/battlemap/movement";
 import { blocksMove, chebyshev, tileAt, tileIndex, type XY } from "@/lib/battlemap/types";
@@ -17,8 +18,10 @@ export function bestFiringPosition(
   target: XY,
   budget: number,
   rangeTiles: number,
+  // The lines the map keeps its walls as (line-walls.ts lineWallsOf).
+  lineWalls: LineWalls | null = null,
 ): { at: XY; cost: number } | null {
-  const reach = reachableTiles(terrain, width, height, occupied, from, budget);
+  const reach = reachableTiles(terrain, width, height, occupied, from, budget, 1, false, { lineWalls });
   let best: { at: XY; cost: number } | null = null;
   for (const [idx, cost] of reach) {
     const x = idx % width;
@@ -26,7 +29,7 @@ export function bestFiringPosition(
     if (chebyshev(x, y, target.x, target.y) > rangeTiles) {
       continue;
     }
-    if (!hasLineOfSight(terrain, width, x, y, target.x, target.y)) {
+    if (!hasLineOfSight(terrain, width, x, y, target.x, target.y, lineWalls)) {
       continue;
     }
     if (

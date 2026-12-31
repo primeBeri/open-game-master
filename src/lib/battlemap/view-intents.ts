@@ -158,7 +158,7 @@ function landsThisTurn(
       }
       const to = nearestFootprintTile(mark, theirs, at);
       const from = nearestFootprintTile(at, mine, to);
-      return distance <= 1 || hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y, lineWallsOf(map));
+      return (distance <= 1 && !map.lineWalls.length) || hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y, lineWallsOf(map));
     };
     return hitsFrom(token) || (squares ??= walked()).some(hitsFrom);
   };

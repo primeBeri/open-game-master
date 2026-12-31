@@ -268,7 +268,7 @@ export function petCloses(
   const reach = Math.max(1, Math.floor(feet / 5));
   const apart = tilesApart(token, foe);
   const sees = (at: XY) => hasLineOfSightBetween(map.terrain, map.width, spaceOf({ ...token, ...at }), spaceOf(foe), lineWallsOf(map));
-  const toe = clear ? 0 : 1;
+  const toe = clear || map.lineWalls.length ? 0 : 1;
   if (apart <= reach && (apart <= toe || sees(token))) {
     return null;
   }

@@ -13,6 +13,7 @@
 //                    can see within 30 feet of you. A creature left in the air
 //                    falls and lands prone." It was a line asking the GM to
 //                    move the token.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { pushedOnto } from "@/lib/battlemap/drop-logic";
 import { landPush } from "@/lib/dm/push-landing";
 import { getBattleMapForEncounter, getTokenByRef, listTokens, type BattleMap } from "@/lib/db/battle-maps";
@@ -139,7 +140,7 @@ export function pushFoe(ctx: SpendContext, enemy: EncounterEnemy, feet: number):
   const path: XY[] = [];
   for (let step = 0; step < Math.floor(feet / 5); step += 1) {
     const next = { x: at.x + (dx || (dy ? 0 : 1)), y: at.y + dy };
-    const onto = pushedOnto(map.terrain, map.width, map.height, at, next, wide);
+    const onto = pushedOnto(map.terrain, map.width, map.height, at, next, wide, lineWallsOf(map));
     if (spaceRefusal(map, taken, next, wide, true) || onto === "wall") break;
     at = next;
     path.push(at);

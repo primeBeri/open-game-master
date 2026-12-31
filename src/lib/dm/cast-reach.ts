@@ -19,7 +19,7 @@ import { textKey } from "@/lib/language/text-logic";
 import type { Campaign } from "@/lib/db/campaigns";
 import { spellDamageFor, spellFactsFor } from "@/lib/content";
 import type { AttackProfile } from "@/lib/dm/attack-logic";
-import { tilesBetween, wallBetween } from "@/lib/dm/attack-spatial";
+import { pathWalled, tilesBetween } from "@/lib/dm/attack-spatial";
 import { factsAsCast } from "@/lib/dm/mt-srd-metamagic-logic";
 import { spellWard } from "@/lib/dm/zone-rules";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
@@ -105,7 +105,7 @@ function reachFrom(
       ? `${facts.name} is a touch spell and ${input.targetName} is ${apart * FEET_PER_TILE} ft from ${input.casterName}. They must move next to them first. Nothing was spent.`
       : `${input.targetName} is ${apart * FEET_PER_TILE} ft from ${input.casterName}, beyond ${facts.name}'s reach of ${facts.range.kind === "feet" ? facts.range.feet : reach * FEET_PER_TILE} ft. They must move closer or pick another target. Nothing was spent.`, retry: true };
   }
-  if (apart > 1 && wallBetween(input.encounterId, fromRef, input.targetId)) {
+  if (pathWalled(input.encounterId, fromRef, input.targetId)) {
     return { error: `${input.targetName} is behind total cover from ${input.casterName}: a spell needs a clear path to its target. They must move to a clear line first or pick another target. Nothing was spent.`, retry: true };
   }
   return null;

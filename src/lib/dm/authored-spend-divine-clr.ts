@@ -18,7 +18,7 @@ import { withinFeet } from "@/lib/dm/authored-saves";
 import { rollEnemySave } from "@/lib/dm/forced-save";
 import { publishEncounter } from "@/lib/dm/enemy-damage";
 import { creatureTypeOf } from "@/lib/bestiary/creature-type";
-import { tilesBetween, wallBetween } from "@/lib/dm/attack-spatial";
+import { pathWalled } from "@/lib/dm/attack-spatial";
 import { READING_THOUGHTS, READ_THOUGHTS } from "@/lib/dm/read-thoughts";
 
 type Resolution = ToolError | { patch?: FullPatchSheetInput; result: Record<string, unknown> };
@@ -146,7 +146,7 @@ function senseUndead(ctx: SpendContext, rangeFt: number): Resolution {
   }
   const found: string[] = [];
   for (const enemy of foesOfSheet(campaign.id, encounter, sheet.id)) {
-    const covered = (tilesBetween(encounter.id, sheet.id, enemy.id) ?? 0) > 1 && wallBetween(encounter.id, sheet.id, enemy.id);
+    const covered = pathWalled(encounter.id, sheet.id, enemy.id);
     if (enemy.status !== "alive" || creatureTypeOf(enemy.stats) !== "undead" || !withinFeet(encounter.id, sheet.id, enemy.id, rangeFt) || covered || swallowCoverBetween(sheet.id, enemy.id)) {
       continue;
     }

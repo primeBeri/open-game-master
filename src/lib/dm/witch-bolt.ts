@@ -16,7 +16,7 @@ import { spellMechanicsFor } from "@/lib/content";
 import { actionsSpent, budgetApplies, type TurnBudget } from "@/lib/dm/action-budget";
 import { spellAuthorsFor } from "@/lib/dm/spell-authors";
 import { storeBudget } from "@/lib/dm/turn-budget";
-import { tilesBetween, wallBetween } from "@/lib/dm/attack-spatial";
+import { pathWalled, tilesBetween } from "@/lib/dm/attack-spatial";
 import { spellReachTiles } from "@/lib/dm/cast-reach";
 import { breakConcentration } from "@/lib/dm/concentration";
 import { addConditionInstance, type ConditionMetaMap } from "@/lib/dm/condition-logic";
@@ -105,7 +105,7 @@ export function beamProblem(
       ? null
       : reach !== null && apart > reach
         ? `${target.displayName} is out of its range`
-        : apart > 1 && wallBetween(encounterId, sheet.id, target.id)
+        : pathWalled(encounterId, sheet.id, target.id)
           ? `${target.displayName} has total cover`
           : null;
   if (gone) {

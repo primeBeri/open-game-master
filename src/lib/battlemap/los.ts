@@ -1,4 +1,4 @@
-import { blockedByLines, sightClear, spacesInSight, type LineWalls } from "@/lib/battlemap/line-walls";
+import { blockedByLines, lineWallsOf, sightClear, spacesInSight, type LineWall, type LineWalls } from "@/lib/battlemap/line-walls";
 import {
   blocksSight,
   carriedDimRadius,
@@ -103,9 +103,9 @@ export type MapForVision = {
   // at best (heavy rain, fog). Infinity or absent when the air is clear
   // (src/lib/srd/weather.ts).
   obscureBeyond?: number;
-  // The map's line walls (line-walls.ts lineWallsOf); null for a map with
-  // none. Asked for, since a reader that forgot them would see through walls.
-  lineWalls: LineWalls | null;
+  // The map's line walls (line-walls.ts), if it has any. Asked for, since a
+  // reader that forgot them would see through walls.
+  lineWalls: readonly LineWall[] | undefined;
 };
 
 // How far a viewer can perceive unlit tiles under dim ambient light: dim
@@ -130,7 +130,7 @@ export function litTiles(map: MapForVision, tokens: BattleToken[], lights: MapLi
       })),
   ];
   for (const source of sources) {
-    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius, map.lineWalls);
+    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius, lineWallsOf(map));
     for (const idx of glow) {
       lit.add(idx);
     }
@@ -148,7 +148,7 @@ export function visibleTiles(
   precomputedLit?: Set<number>,
 ): Set<number> {
   const maxRadius = Math.max(map.width, map.height);
-  const los = computeFov(map.terrain, map.width, map.height, viewer.x, viewer.y, maxRadius, map.lineWalls);
+  const los = computeFov(map.terrain, map.width, map.height, viewer.x, viewer.y, maxRadius, lineWallsOf(map));
   const zones = map.zones ?? [];
   const obscureBeyond = map.obscureBeyond ?? Infinity;
   if (map.ambient === "bright" && !zones.length && !Number.isFinite(obscureBeyond)) {

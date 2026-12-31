@@ -19,6 +19,7 @@
 // jump the die leaves short comes down where it reaches on the same line
 // (landingWithin).
 
+import { flungClear, type LineWalls } from "@/lib/battlemap/line-walls";
 import { TERRAIN, chebyshev, tileAt, tileIndex, type XY } from "@/lib/battlemap/types";
 
 const TILE_FEET = 5;
@@ -81,6 +82,8 @@ export function planLongJump(input: {
   dieFeet?: number;
   budgetTiles: number;
   name: string;
+  // The lines the map keeps its walls as (battlemap/line-walls.ts).
+  lineWalls?: LineWalls | null;
 }): JumpPlan {
   const { terrain, width, height, occupied, from, to, name } = input;
   if (to.x < 0 || to.y < 0 || to.x >= width || to.y >= height) {
@@ -102,6 +105,11 @@ export function planLongJump(input: {
     return { ok: false, error: `Each foot of a jump costs a foot of movement: ${feet} feet is more than ${name} has left this turn.` };
   }
   const path = jumpLine(from, to);
+  const { lineWalls } = input;
+  const met = lineWalls ? path.find((square, i) => !flungClear(lineWalls, path[i - 1] ?? from, square)) : undefined;
+  if (met) {
+    return { ok: false, error: `A wall stands in the way at (${met.x},${met.y}); nobody jumps through it.` };
+  }
   for (const square of path.slice(0, -1)) {
     const ground = tileAt(terrain, width, square.x, square.y);
     if (ground === TERRAIN.wall) {

@@ -1,4 +1,4 @@
-import { lineWallsOf } from "@/lib/battlemap/line-walls";
+import { flungClear, lineWallsOf } from "@/lib/battlemap/line-walls";
 import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import { isPetToken } from "@/lib/battlemap/pet-ref";
 import { petOfRef, petStandsAble } from "@/lib/dm/pet-on-board";
@@ -1309,7 +1309,12 @@ function forcedLandingRefusal(
 ): "edge" | "wall" | "taken" | null {
   const footprints = footprintLookup(new Map(listEnemies(encounterId).map((enemy) => [enemy.id, enemy])));
   // Forced, so it may carry the creature out over the drop (drops.ts).
-  const refused = spaceRefusal(map, occupiedTiles(map, listTokens(map.id), target, footprints), at, saddle ? 1 : footprints(target), true);
+  const wide = saddle ? 1 : footprints(target);
+  const walls = lineWallsOf(map);
+  if (walls && !flungClear(walls, target, at, wide)) {
+    return "wall";
+  }
+  const refused = spaceRefusal(map, occupiedTiles(map, listTokens(map.id), target, footprints), at, wide, true);
   return refused === "taken" && saddle?.insideMount ? null : refused;
 }
 
@@ -1617,8 +1622,9 @@ export function checkPcAttackRange(
 
   if (!options.ranged && distance <= options.reachTiles) {
     // In reach. Toe to toe nothing can stand between; a reach weapon at 10
-    // feet does not strike through the wall square in the middle.
-    return distance <= 1 || sighted
+    // feet does not strike through the wall square in the middle. A wall that is a
+    // line stands between two squares side by side.
+    return sighted || (distance <= 1 && !map.lineWalls.length)
       ? null
       : { error: `A wall stands between ${attacker.name} and ${target.name}; the blow cannot reach through it. They must move their token to a clear line first or pick another target.`, retry: true };
   }

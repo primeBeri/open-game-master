@@ -10,7 +10,7 @@
 // thin module beside it (conjured-strike.ts) reads the live board and moves
 // the weapon's square once nothing can refuse the attack.
 
-import { lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
+import { flungClear, lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
 import { footprintDistance, footprintTiles, type Footprint } from "@/lib/battlemap/footprint";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { chebyshev, inBounds, tileIndex, TERRAIN, type XY } from "@/lib/battlemap/types";
@@ -67,13 +67,14 @@ function strikesFrom(input: StrikeSpotInput, at: XY): boolean {
   if (apart > input.reachTiles) {
     return false;
   }
-  return apart <= 1 || hasLineOfSight(board.terrain, board.width, at.x, at.y, target.at.x, target.at.y, lineWallsOf(board));
+  return (apart <= 1 && !board.lineWalls?.length) || hasLineOfSight(board.terrain, board.width, at.x, at.y, target.at.x, target.at.y, lineWallsOf(board));
 }
 
 // Every square the weapon can fly to within `budget` tiles of `from`: walls
 // stop it, creatures do not (it is no creature, and floats over them).
 function flight(board: StrikeBoard, from: XY, budget: number): Map<number, number> {
   const best = new Map<number, number>([[tileIndex(board.width, from.x, from.y), 0]]);
+  const walls = lineWallsOf(board);
   let frontier: XY[] = [from];
   for (let step = 1; step <= budget && frontier.length; step += 1) {
     const next: XY[] = [];
@@ -82,7 +83,7 @@ function flight(board: StrikeBoard, from: XY, budget: number): Map<number, numbe
         for (let dx = -1; dx <= 1; dx += 1) {
           const to = { x: at.x + dx, y: at.y + dy };
           const index = tileIndex(board.width, to.x, to.y);
-          if ((dx || dy) && open(board, to) && !best.has(index)) {
+          if ((dx || dy) && open(board, to) && (!walls || flungClear(walls, at, to)) && !best.has(index)) {
             best.set(index, step);
             next.push(to);
           }

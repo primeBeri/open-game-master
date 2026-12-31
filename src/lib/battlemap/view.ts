@@ -1,4 +1,4 @@
-import { lineWallsOf, lineWallsSeen } from "@/lib/battlemap/line-walls";
+import { lineWallsSeen } from "@/lib/battlemap/line-walls";
 import { boardPcStyles } from "@/lib/addons/pc-styles";
 import { conditionTruesightFeet } from "@/lib/srd/condition-effect-queries";
 import { formSenses } from "@/lib/srd/mt-srd-form-senses";
@@ -355,7 +355,7 @@ export function buildPlayerMapView(
     terrain: sheet ? sightTerrainFor(map, { ...sheetSenses(sheet), self: sheet.id }) : map.terrain,
     width: map.width,
     height: map.height,
-    lineWalls: lineWallsOf(map),
+    lineWalls: map.lineWalls,
     ambient,
     zones: lightsWithZones(map),
     obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity,

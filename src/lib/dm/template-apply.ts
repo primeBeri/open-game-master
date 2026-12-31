@@ -19,7 +19,7 @@ import { fieldRolledItems } from "@/lib/dm/rolled-items";
 import { fightSource } from "@/lib/dm/company-fill";
 import { seatBigFoes, seatMountedParty } from "@/lib/dm/mount-space";
 import { insertNote } from "@/lib/db/notes";
-import { nearestOpenTile } from "@/lib/battlemap/paint";
+import { nearestWalkable } from "@/lib/battlemap/line-walls-spawn";
 import { occupiedTiles } from "@/lib/battlemap/view";
 import { publishBattleMapUpdate } from "@/lib/dm/map-tools";
 import { publishEncounter } from "@/lib/dm/enemy-damage";
@@ -184,7 +184,7 @@ export function applyTemplateExtras(campaign: Campaign, userId: string, template
       const taken = occupiedTiles(map, tokens, null);
       const moveTo = (tokenId: string, from: { x: number; y: number }, current: { x: number; y: number }) => {
         taken.delete(tileIndex(map.width, current.x, current.y));
-        const spot = nearestOpenTile(map.terrain, map.width, map.height, from, taken);
+        const spot = nearestWalkable(map, from, taken);
         taken.add(tileIndex(map.width, spot.x, spot.y));
         placeToken(tokenId, spot.x, spot.y);
       };

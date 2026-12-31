@@ -1,7 +1,8 @@
+import { lineWallsOf, spacesInSight } from "@/lib/battlemap/line-walls";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getBattleMapForEncounter, getTokenByRef, listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { listEnemies, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
-import { footprintDistance, footprintFits, enemyFootprint, footprintIndexes, type Footprint } from "@/lib/battlemap/footprint";
+import { footprintTiles, footprintDistance, footprintFits, enemyFootprint, footprintIndexes, type Footprint } from "@/lib/battlemap/footprint";
 import { chebyshev, type BattleToken } from "@/lib/battlemap/types";
 import { footprintLookup, occupiedTiles } from "@/lib/battlemap/view";
 import { walkCharacter } from "@/lib/dm/token-rules";
@@ -28,10 +29,13 @@ export function openSquaresBeside(
   // touching it. For a mover of one square these are the squares around.
   const mine = footprints(mover);
   const squares: Array<{ x: number; y: number }> = [];
+  // Beside it and not past a wall from it.
+  const walls = lineWallsOf(map);
+  const theirs = footprintTiles(target, size as Footprint);
   for (let x = target.x - mine; x <= target.x + size; x += 1) {
     for (let y = target.y - mine; y <= target.y + size; y += 1) {
       const inside = footprintDistance({ x, y }, mine, target, size as Footprint) === 0;
-      if (!inside && footprintFits(map.width, map.height, { x, y }, mine) && footprintIndexes(map.width, { x, y }, mine).every((index) => !occupied.has(index))) {
+      if (!inside && footprintFits(map.width, map.height, { x, y }, mine) && footprintIndexes(map.width, { x, y }, mine).every((index) => !occupied.has(index)) && (!walls || spacesInSight(walls, footprintTiles({ x, y }, mine), theirs))) {
         squares.push({ x, y });
       }
     }

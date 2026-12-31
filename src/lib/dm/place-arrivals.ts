@@ -1,7 +1,7 @@
 import type { Campaign } from "@/lib/db/campaigns";
 import { getBattleMapForEncounter, listTokens, placeToken } from "@/lib/db/battle-maps";
 import { getEnemy, type EncounterEnemy } from "@/lib/db/encounters";
-import { nearestOpenTile } from "@/lib/battlemap/paint";
+import { nearestWalkable } from "@/lib/battlemap/line-walls-spawn";
 import { tileIndex } from "@/lib/battlemap/types";
 import { occupiedTiles } from "@/lib/battlemap/view";
 import { enemyFootprint, footprintTiles } from "@/lib/battlemap/footprint";
@@ -30,7 +30,7 @@ export function placeArrivals(campaign: Campaign, encounterId: string, arrivals:
     for (const square of footprintTiles(token, size)) {
       taken.delete(tileIndex(map.width, square.x, square.y));
     }
-    const spot = nearestOpenTile(map.terrain, map.width, map.height, anchor, taken, size);
+    const spot = nearestWalkable(map, anchor, taken, size);
     for (const square of footprintTiles(spot, size)) {
       taken.add(tileIndex(map.width, square.x, square.y));
     }

@@ -15,6 +15,7 @@
 // Called from the console's dispatch (src/lib/dm/invoke-dispatch.ts) with
 // its own dispatcher, which this module must not import.
 
+import { flungClear, lineWallsOf } from "@/lib/battlemap/line-walls";
 import { z } from "zod";
 import { fightOverRefusal } from "@/lib/dm/cast-foes-scene";
 import type { Campaign } from "@/lib/db/campaigns";
@@ -232,12 +233,13 @@ async function fling(
   const reach = FOOTPRINT[String(enemy.stats.size ?? "Medium").toLowerCase()] ?? 1;
   const underThrower = (x: number, y: number) => Boolean(thrower && x >= thrower.x && x < thrower.x + reach && y >= thrower.y && y < thrower.y + reach);
   const tokens = listTokens(map.id).filter((entry) => entry.id !== token.id && entry.id !== thrower?.id);
+  const walls = lineWallsOf(map);
   let at = { x: token.x, y: token.y };
   let landed = at;
   let struck: { kind: "surface" } | { kind: "creature"; refId: string; tokenKind: string } | null = null;
   for (let steps = 0; steps < Math.floor(step.feet / 5); steps += 1) {
     const next = { x: at.x + dx, y: at.y + dy };
-    if (!inBounds(map.width, map.height, next.x, next.y) || blocksMove(tileAt(map.terrain, map.width, next.x, next.y))) {
+    if (!inBounds(map.width, map.height, next.x, next.y) || blocksMove(tileAt(map.terrain, map.width, next.x, next.y)) || (walls && !flungClear(walls, at, next))) {
       struck = { kind: "surface" };
       break;
     }

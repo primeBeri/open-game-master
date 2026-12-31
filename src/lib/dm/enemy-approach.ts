@@ -1,4 +1,4 @@
-import { lineWallsOf } from "@/lib/battlemap/line-walls";
+import { lineWallsOf, openCrossedDoors } from "@/lib/battlemap/line-walls";
 import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import type { Campaign } from "@/lib/db/campaigns";
 import { COWERING } from "@/lib/srd/genre-b-conditions";
@@ -201,17 +201,24 @@ export function approachTarget(
   const mine = enemyFootprint(enemy);
   const theirs = tokenFootprint(target);
   const apart = (at: XY) => footprintDistance(at, mine, target, theirs);
-  const sightFrom = (at: XY) => {
+  const sightFrom = (at: XY, walls = lineWallsOf(map)) => {
     const to = nearestFootprintTile(target, theirs, at);
     const from = nearestFootprintTile(at, mine, to);
-    return hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y, lineWallsOf(map));
+    return hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y, walls);
   };
-  const reachesFrom = (at: XY) => {
+  const reachesFrom = (at: XY, walls = lineWallsOf(map)) => {
     const distance = apart(at);
-    if (profile.melee && distance <= profile.reachTiles && (distance <= 1 || sightFrom(at))) {
+    if (profile.melee && distance <= profile.reachTiles && ((distance <= 1 && !walls) || sightFrom(at, walls))) {
       return true;
     }
-    return profile.ranged && distance <= profile.longRangeTiles && sightFrom(at);
+    return profile.ranged && distance <= profile.longRangeTiles && sightFrom(at, walls);
+  };
+  // A closed door it stands at, on the way to its target, is opened to strike
+  // through: the lines as they would be then. Null with no such door.
+  let doorAhead: { at: XY; way: XY[] } | null = null;
+  const strikesOverThreshold = (at: XY, next: XY | undefined) => {
+    const opened = next && profile.melee ? openCrossedDoors(map.lineWalls, [at, next]) : null;
+    return Boolean(opened) && reachesFrom(at, lineWallsOf({ ...map, lineWalls: opened!.lines }));
   };
   const origin = { x: attacker.x, y: attacker.y };
   const startDistance = apart(origin);
@@ -270,7 +277,7 @@ export function approachTarget(
     // doorway at full speed and could stop half inside a wall.
     const path = mine > 1 ? largeApproach(map, occupied, origin, mine, swims, reachesFrom) : findPath(map.terrain, map.width, map.height, occupied, attacker, target, 1, false, swims);
     const approach = path ? (mine > 1 ? path : path.slice(0, -1)) : [];
-    const stopAt = approach.findIndex((step) => reachesFrom(step));
+    const stopAt = approach.findIndex((step, i) => reachesFrom(step) || (mine === 1 && strikesOverThreshold(step, path?.[i + 1])));
     const unafraid = awayFromFear(origin, stopAt >= 0 ? approach.slice(0, stopAt + 1) : approach, fear);
     // Aggressive's speed goes only toward a hostile it can see (enemy-aggressive.ts).
     const live = getEncounter(encounterId);
@@ -281,14 +288,18 @@ export function approachTarget(
       cost = walk.spent;
       walked = walkedPart(wanted, walk.at);
     }
+    const next = mine === 1 ? path?.[walked.length] : undefined;
+    if (next && !reachesFrom(landing) && strikesOverThreshold(landing, next)) {
+      doorAhead = { at: landing, way: [landing, next] };
+    }
   } else if (budget > 0 && profile.ranged) {
     // A shooter out of range or sight steps to the nearest square with both.
     const spot =
-      bestFiringPosition(map.terrain, map.width, map.height, occupied, attacker, target, budget, profile.rangeTiles) ??
-      bestFiringPosition(map.terrain, map.width, map.height, occupied, attacker, target, budget, profile.longRangeTiles);
+      bestFiringPosition(map.terrain, map.width, map.height, occupied, attacker, target, budget, profile.rangeTiles, lineWallsOf(map)) ??
+      bestFiringPosition(map.terrain, map.width, map.height, occupied, attacker, target, budget, profile.longRangeTiles, lineWallsOf(map));
     const allowed =
       spot && fear.every((source) => fearDistance(spot.at, source) >= fearDistance(origin, source));
-    const route = spot && allowed ? (findPath(map.terrain, map.width, map.height, occupied, attacker, spot.at) ?? []) : [];
+    const route = spot && allowed ? (findPath(map.terrain, map.width, map.height, occupied, attacker, spot.at, 1, false, { lineWalls: lineWallsOf(map) }) ?? []) : [];
     // A firing position Aggressive's speed would carry it away from a hostile to is not taken.
     const live = getEncounter(encounterId);
     const rushed = live && route.length ? aggressiveSteps(live, map, enemy, attacker, route, enemyMoveTraits(map.width, listTokens(map.id), attacker, enemy.encounterId)) : null;
@@ -338,7 +349,12 @@ export function approachTarget(
   if (stoppedBySwing && listEnemies(encounterId).find((entry) => entry.id === enemy.id)?.status !== "alive") {
     return base;
   }
-  if (reachesFrom(landing) && swingMode(profile, distance)) {
+  const overThreshold = doorAhead !== null && doorAhead.at.x === landing.x && doorAhead.at.y === landing.y;
+  if (overThreshold && doorAhead && !options.dryRun) {
+    openDoorsWalked(map, doorAhead.way);
+    publishEphemeral(campaign.id, "battle_map_updated", {});
+  }
+  if ((overThreshold || reachesFrom(landing)) && swingMode(profile, distance)) {
     // A Wind Wall between them turns its arrows (zone-rules.ts): each shot
     // through it is made and misses.
     const deflected = swingMode(profile, distance)?.ranged ? missileDeflection(encounterId, enemy.id, targetRef, target.name) : null;

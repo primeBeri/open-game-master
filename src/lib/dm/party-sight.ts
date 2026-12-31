@@ -1,4 +1,3 @@
-import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getClock } from "@/lib/db/clock";
 import { getExplored, listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { getSheetById } from "@/lib/db/sheets";
@@ -32,7 +31,7 @@ export function partySight(map: BattleMap): Set<number> {
         terrain: sightTerrainFor(map, { ...senses, self: sheet.id }),
         width: map.width,
         height: map.height,
-        lineWalls: lineWallsOf(map),
+        lineWalls: map.lineWalls,
         ambient: effectiveAmbient(map.ambient, map.outdoors, skyMomentOf(clock), clock.weather),
         zones: lightsWithZones(map, sheet.id),
         obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity,
