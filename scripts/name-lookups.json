@@ -2497,7 +2497,6 @@
     "lib/dm/maneuver-reactions.ts#partial": [["key",1,"ODM's own \"Maneuver:\" feature format; the maneuver itself by isNamed"]],
     "lib/dm/maneuver-rules.ts#partial": [["key",1,"ODM's own \"(1d8)\" die note"]],
     "lib/dm/maneuver-uses.ts#partial": [["key",1,"ODM's own \"Maneuver:\" feature format; the maneuver itself by isNamed"]],
-    "lib/dm/map-library.ts#first": [["key",1,"a map's first spawn tile"]],
     "lib/dm/map-studio.ts#fallback": [["key",1,"a sheet's spawn tile, else the map's first"]],
     "lib/dm/map-tools.ts#fallback": [["key",1,"a sheet's spawn tile, else the map's first"],["key",1,"an ally's free party tile, else the party's last"],["identity",1,"a move target by id, then whole display name"],["key",1,"a combatant's declared place found by the name the server itself keyed it under (declaredOpening and its positions line), and the table-talk prefix of a transcript row"]],
     "lib/dm/map-tools.ts#first": [["key",1,"the nearest open square (no text names it)"],["key",1,"a sheet's spawn tile, else the party's first (no text names it)"],["key",1,"a combatant's declared place found by the name the server itself keyed it under (declaredOpening and its positions line), and the table-talk prefix of a transcript row"]],
@@ -4897,6 +4896,10 @@
     "lib/worldforge/culture-ties.ts#whole": [["key",1,"the fixed link word that names a culture (culture is), by textKey; no record's name is read"]],
     "lib/worldforge/culture-ties.ts#fallback": [["key",1,"someone's first culture: the link its author marked, else the culture that comes first by name (the rule a group's serves ties follow); links by ref, no record's name is looked up"]],
     "lib/worldforge/culture-ties.ts#first": [["key",2,"the first culture off someone's own ties in their set order (the first leading), and the nearest group of a line that names one; links by ref, no record's name is looked up"]],
-    "lib/dm/lore-search.ts#keyed": [["key",3,"an entry's links by the ref they start from, the culture entries by ref and an entry's name by its ref, for what a search result says of cultures; a ref decides, no name"]]
+    "lib/dm/lore-search.ts#keyed": [["key",3,"an entry's links by the ref they start from, the culture entries by ref and an entry's name by its ref, for what a search result says of cultures; a ref decides, no name"]],
+    "lib/srd/jump.ts#fallback": [["key",1,"the square a leap comes from: the one before it on the way, else where it began"]],
+    "lib/db/map-line-walls.ts#keyed": [["key",1,"a map's stored lines by the text they are kept as"]],
+    "lib/battlemap/line-walls-spawn.ts#first": [["key",3,"squares of the board: the first of a room, or the nearest by the walk there"]],
+    "lib/battlemap/line-walls-spawn.ts#fallback": [["key",1,"a hero's square: their own in the party's room, else the nearest free one"]]
   }
 }

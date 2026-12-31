@@ -628,7 +628,7 @@
     "app/api/auth/register/route.ts#toUpperCase": [["key",1,"join code"]],
     "app/api/campaigns/[campaignId]/actions/route.ts#str-eq": [["key",3,"the action body's kind, a fixed choice (table talk)"]],
     "lib/dm/turn-revert-run.ts#str-eq": [["key",1,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
-    "app/api/campaigns/[campaignId]/battle-map/move/route.ts#str-eq": [["key",2,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
+    "app/api/campaigns/[campaignId]/battle-map/move/route.ts#str-eq": [["key",3,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
     "app/api/campaigns/[campaignId]/battle-map/move/route.ts#toLowerCase": [["key",1,"condition label (engine vocabulary)"]],
     "app/api/campaigns/[campaignId]/cover/route.ts#[a-z]": [["key",1,"file extension"]],
     "app/api/campaigns/[campaignId]/dm/bestiary/route.ts#str-eq": [["key",2,"UI: ids, fixed choices, DOM and keyboard names, stored values"]],
@@ -2137,7 +2137,7 @@
     "lib/dm/maneuver-rules.ts#str-list": [["english-source",12,"reference: SRD maneuver names (the builder writes \"Maneuver: X\"; the model names them as the directive pins)"]],
     "lib/dm/maneuver-uses.ts#re-word": [["english-source",1,"reference: SRD maneuver names (the builder writes \"Maneuver: X\") and the condition labels the engine writes"]],
     "lib/dm/map-library.ts#str-list": [["key",2,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
-    "lib/dm/map-studio.ts#str-eq": [["key",2,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
+    "lib/dm/map-studio.ts#str-eq": [["key",3,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
     "lib/dm/map-tools.ts#str-list": [["key",2,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
     "lib/dm/march-state.ts#str-eq": [["key",2,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
     "lib/dm/march-state.ts#str-list": [["key",1,"tool schema enums and field names, statuses, condition labels and ids (engine vocabulary)"]],
@@ -4600,6 +4600,9 @@
     "lib/overworld/filing-logic.ts#str-list": [["key",3,"ambience scene ids"],["english-extra",6,"the words for a road in the languages the app is written in, beside a place's scene, which serves every language: a road holds none of the places along it (isRoadName); a miss files the place as before"]],
     "lib/dm/turn-player-tools.ts#str-eq": [["key",1,"a conversation message's role (engine vocabulary)"]],
     "lib/dm/place-filing.ts#str-key": [["key",1,"an ambience scene id"]],
-    "lib/world/subject-logic.ts#str-eq": [["key",4,"a link's veracity, the shelf of its ends, the fixed link word and which place the answer came through (fixed choice)"]]
+    "lib/world/subject-logic.ts#str-eq": [["key",4,"a link's veracity, the shelf of its ends, the fixed link word and which place the answer came through (fixed choice)"]],
+    "lib/battlemap/line-walls-spawn.ts#str-eq": [["key",1,"how a door kept as a line stands, or a token's kind (fixed choice)"]],
+    "lib/battlemap/line-walls.ts#str-key": [["key",1,"how a door kept as a line stands (fixed choice)"]],
+    "app/campaigns/[campaignId]/lineWallDraw.ts#str-key": [["key",1,"how a door kept as a line stands (fixed choice)"]]
   }
 }
