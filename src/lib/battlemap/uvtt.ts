@@ -21,6 +21,8 @@
 // no filesystem. The impure rim is src/lib/db/prepared-maps.ts.
 
 import { layGround, newTrace, traceWall, type Portal } from "@/lib/battlemap/uvtt-walls";
+import { keepLines, type WallSegment } from "@/lib/battlemap/uvtt-lines";
+import { LINE_WALL_MAX, type LineWall } from "@/lib/battlemap/line-walls";
 import { TERRAIN, type AmbientLight, type MapLight } from "@/lib/battlemap/types";
 import type { MapTheme } from "@/lib/battlemap/generate";
 
@@ -76,6 +78,9 @@ export type UvttMap = {
   ambient: AmbientLight;
   theme: MapTheme;
   lights: MapLight[];
+  // The walls as the file drew them, when the import asked to keep them so;
+  // `terrain` then has none of them in it.
+  lineWalls?: LineWall[];
   // What the DM should know before they trust it. Never silent.
   notes: string[];
 };
@@ -124,7 +129,35 @@ function readLights(file: UvttFile, width: number, height: number, origin: UvttP
   return lights;
 }
 
-export function parseUvtt(file: unknown): UvttOutcome {
+// The map whose walls stay lines. The file does not say which side of a line is
+// rock, so all of its ground is open and what the lines close off is closed.
+function lineWallMap(segments: WallSegment[], portals: Portal[], board: Omit<UvttMap, "terrain" | "notes">): UvttOutcome {
+  // Counted before the lines are compared with one another.
+  const few = segments.length + portals.length <= LINE_WALL_MAX;
+  const kept = few ? keepLines(segments, portals, board.width, board.height) : null;
+  if (!kept || kept.lines.length > LINE_WALL_MAX) {
+    return { error: "That file has far more wall geometry than a map this size can hold." };
+  }
+  const { lines, openingsLost } = kept;
+  if (!lines.length) {
+    return { error: "That map has no wall geometry, so there would be nothing to stop anyone." };
+  }
+  const count = (kind: LineWall["kind"]) => lines.filter((line) => line.kind === kind).length;
+  const notes = [
+    `The walls are kept as the lines in the file: wall ${count("wall")}, door ${count("door")}, window ${count("window")}. The squares beside them stay open ground.`,
+  ];
+  if (openingsLost) {
+    notes.push(`${openingsLost} door or window${openingsLost === 1 ? "" : "s"} in the file did not say where ${openingsLost === 1 ? "it starts and ends" : "they start and end"} and ${openingsLost === 1 ? "was" : "were"} left out.`);
+  }
+  if (board.lights.length) {
+    notes.push(lightsNote(board.lights.length));
+  }
+  return { map: { ...board, terrain: TERRAIN.floor.repeat(board.width * board.height), lineWalls: lines, notes } };
+}
+
+const lightsNote = (count: number) => `${count} light${count === 1 ? "" : "s"} came across, and the map starts dark.`;
+
+export function parseUvtt(file: unknown, options: { lineWalls?: boolean } = {}): UvttOutcome {
   const source = (file ?? {}) as UvttFile;
   const size = source.resolution?.map_size;
   if (!isPoint(size)) {
@@ -158,7 +191,7 @@ export function parseUvtt(file: unknown): UvttOutcome {
       error: `That file has ${pointCount} wall points. This import reads up to ${UVTT_MAX_POINTS}.`,
     };
   }
-  let segments = 0;
+  const segments: WallSegment[] = [];
   for (const line of walls) {
     const points = line.filter(isPoint).map((point) => ({ x: point.x - origin.x, y: point.y - origin.y }));
     if (points.some((point) => Math.abs(point.x) > UVTT_MAX_COORDINATE || Math.abs(point.y) > UVTT_MAX_COORDINATE)) {
@@ -167,14 +200,17 @@ export function parseUvtt(file: unknown): UvttOutcome {
       };
     }
     for (let i = 0; i + 1 < points.length; i += 1) {
+      segments.push([points[i], points[i + 1]]);
+      if (options.lineWalls) {
+        continue;
+      }
       traceWall(trace, points[i], points[i + 1]);
-      segments += 1;
       if (trace.work > UVTT_MAX_STEPS) {
         return { error: "That file has far more wall geometry than a map this size can hold." };
       }
     }
   }
-  if (!segments) {
+  if (!segments.length) {
     return { error: "That map has no wall geometry, so there would be nothing to stop anyone." };
   }
 
@@ -182,9 +218,22 @@ export function parseUvtt(file: unknown): UvttOutcome {
   if (portals.length > UVTT_MAX_PORTALS) {
     return { error: "That file has far more wall geometry than a map this size can hold." };
   }
+  const lights = readLights(source, width, height, origin);
+  const board = {
+    width,
+    height,
+    // A map that brought its own lights is a map meant to be lit by them.
+    ambient: (lights.length ? "dark" : "bright") as AmbientLight,
+    // Imports are nearly always drawn interiors, and the theme only picks
+    // the client's palette, which the DM can change afterwards.
+    theme: "interior" as MapTheme,
+    lights,
+  };
+  if (options.lineWalls) {
+    return lineWallMap(segments, portals, board);
+  }
   const ground = layGround(trace, portals);
   const { tiles } = ground;
-  const lights = readLights(source, width, height, origin);
   const openTiles = tiles.filter((tile) => tile !== TERRAIN.wall).length;
   if (!openTiles) {
     return { error: "Nothing in that map is standable once its walls are laid down." };
@@ -222,23 +271,10 @@ export function parseUvtt(file: unknown): UvttOutcome {
     );
   }
   if (lights.length) {
-    notes.push(`${lights.length} light${lights.length === 1 ? "" : "s"} came across, and the map starts dark.`);
+    notes.push(lightsNote(lights.length));
   }
 
-  return {
-    map: {
-      width,
-      height,
-      terrain: tiles.join(""),
-      // A map that brought its own lights is a map meant to be lit by them.
-      ambient: lights.length ? "dark" : "bright",
-      // Imports are nearly always drawn interiors, and the theme only picks
-      // the client's palette, which the DM can change afterwards.
-      theme: "interior" as MapTheme,
-      lights,
-      notes,
-    },
-  };
+  return { map: { ...board, terrain: tiles.join(""), notes } };
 }
 
 // A name for the map when the file does not carry one. UVTT has no title

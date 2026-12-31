@@ -5,6 +5,7 @@
 import type { Backdrop } from "@/lib/battlemap/backdrop";
 import type { Footprint } from "@/lib/battlemap/footprint";
 import type { MapTheme } from "@/lib/battlemap/generate";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import type { HealthWord } from "@/lib/battlemap/health-words";
 import type { TokenIntent } from "@/lib/battlemap/intent";
 import type { DoorStates, LightZone, MapDrawing, MapLabel } from "@/lib/battlemap/scene";
@@ -145,6 +146,9 @@ export type PlayerMapView = {
   mounts?: Record<string, string>;
   // Marks drawn on the board: everyone's, and the DM's own for the DM.
   drawings: MapDrawing[];
+  // Walls that are lines between squares. Only the GM's view carries them, and
+  // only on a map that has any (src/lib/battlemap/line-walls.ts).
+  lineWalls?: LineWall[];
   doors?: DoorStates;
   zones?: LightZone[];
   // The board's moving parts as this viewer knows them (view-parts.ts), and

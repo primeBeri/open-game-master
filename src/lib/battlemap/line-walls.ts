@@ -44,6 +44,10 @@ export type LineWalls = {
   looks: XY[][];
 };
 
+// As many lines as one map may hold: several times the busiest published
+// dungeon on the largest board an import takes.
+export const LINE_WALL_MAX = 8_000;
+
 // How far inside its square a look starts and ends.
 const INSET = 0.1;
 // How near counts as touching, in squares. Far below anything drawn, and above
@@ -167,4 +171,41 @@ export function sightClear(walls: LineWalls, from: XY, to: XY): boolean {
   const looksOf = (square: XY) => walls.looks[square.y * walls.width + square.x] ?? [];
   const ends = looksOf(to);
   return looksOf(from).some((start) => ends.some((end) => clear(walls, start, end, stopsSight)));
+}
+
+const DOOR_STATES: readonly unknown[] = ["open", "closed", "locked", "secret"] satisfies LineDoor[];
+
+function pointOf(value: unknown): XY | null {
+  const point = value as Partial<XY> | null | undefined;
+  return typeof point?.x === "number" && typeof point.y === "number" && Number.isFinite(point.x) && Number.isFinite(point.y)
+    ? { x: point.x, y: point.y }
+    : null;
+}
+
+// Whether any of the line could lie over the board.
+export function overBoard(a: XY, b: XY, width: number, height: number): boolean {
+  return Math.max(a.x, b.x) >= 0 && Math.max(a.y, b.y) >= 0 && Math.min(a.x, b.x) <= width && Math.min(a.y, b.y) <= height;
+}
+
+// Lines read back from storage, or handed in by a caller: anything that is not
+// a line over this board is dropped, and a door in no known state is closed.
+export function normalizeLineWalls(raw: unknown, width: number, height: number): LineWall[] {
+  const lines: LineWall[] = [];
+  for (const entry of Array.isArray(raw) ? raw : []) {
+    const line = entry as Partial<LineWall & { door: unknown }> | null;
+    const a = pointOf(line?.a);
+    const b = pointOf(line?.b);
+    if (!line || !a || !b || (a.x === b.x && a.y === b.y) || !overBoard(a, b, width, height)) {
+      continue;
+    }
+    if (line.kind === "wall" || line.kind === "window") {
+      lines.push({ a, b, kind: line.kind });
+    } else if (line.kind === "door") {
+      lines.push({ a, b, kind: "door", ...(DOOR_STATES.includes(line.door) ? { door: line.door as LineDoor } : {}) });
+    }
+    if (lines.length >= LINE_WALL_MAX) {
+      break;
+    }
+  }
+  return lines;
 }

@@ -384,6 +384,7 @@ export function MapEditor({
             props={selected.props}
             doors={selected.doors}
             zones={selected.zones}
+            lineWalls={selected.lineWalls}
             overlayPath={selected.overlayPath}
             tool={canvasToolFor(tools, caps)}
             zoomable

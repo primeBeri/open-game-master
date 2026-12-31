@@ -24,6 +24,8 @@ import { isUploadedImagePath } from "@/lib/uploads";
 import { dedupeName } from "@/lib/workshop/import";
 import { parseMapAddonView, type MapAddonView } from "@/lib/addons/map-view";
 import { writeMapAddonView } from "@/lib/db/map-addon-view";
+import { readMapLineWalls, writeMapLineWalls } from "@/lib/db/map-line-walls";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import { textKey } from "@/lib/language/text-logic";
 
 // The map library: maps a DM built before anybody needed them.
@@ -81,6 +83,9 @@ export type PreparedMap = {
   // The squares that change in play (src/lib/battlemap/moving-parts.ts), as
   // drawn: nothing on a map in the library has gone off.
   movingParts: MovingPart[];
+  // Walls kept as the lines an import drew, beside the terrain; empty for a map
+  // whose walls are squares (src/lib/battlemap/line-walls.ts).
+  lineWalls: LineWall[];
   updatedAt: string;
 };
 
@@ -111,6 +116,7 @@ type Row = {
   addon_view_json: string | null;
   drop_feet?: number | null;
   moving_parts_json?: string | null;
+  line_walls_json?: string | null;
   updated_at: string;
 };
 
@@ -145,6 +151,7 @@ function mapRow(row: Row): PreparedMap {
     addonView: parseMapAddonView(row.addon_view_json),
     dropFeet: normalizeDropFeet(row.drop_feet),
     movingParts: normalizeMovingParts(parseJson<unknown>(row.moving_parts_json ?? "[]", []), row.width, row.height),
+    lineWalls: readMapLineWalls(row),
     updatedAt: row.updated_at,
   };
 }
@@ -192,6 +199,7 @@ export type PreparedMapInput = {
   addonView?: MapAddonView | null;
   dropFeet?: number | null;
   movingParts?: MovingPart[];
+  lineWalls?: LineWall[];
 };
 
 // Every scene column written through one normalizer, so a prepared map can
@@ -283,6 +291,9 @@ export function createPreparedMap(input: PreparedMapInput): PreparedMap {
   }
   if (input.addonView) {
     writeMapAddonView("prepared_maps", id, input.addonView);
+  }
+  if (input.lineWalls?.length) {
+    writeMapLineWalls("prepared_maps", id, input.lineWalls);
   }
   return getPreparedMap(input.campaignId, id) as PreparedMap;
 }
@@ -518,6 +529,9 @@ export function copyPreparedMaps(fromCampaignId: string, toCampaignId: string): 
       }
       if (map.addonView) {
         writeMapAddonView("prepared_maps", copyId, map.addonView);
+      }
+      if (map.lineWalls.length) {
+        writeMapLineWalls("prepared_maps", copyId, map.lineWalls);
       }
       copied += 1;
     }

@@ -56,6 +56,7 @@ export function fightOnSceneBoard(
     skin: ground.skin,
     addonView: ground.addonView,
     dropFeet: ground.dropFeet,
+    lineWalls: ground.lineWalls,
   });
   setBattleMapScene(board.id, { drawings: ground.drawings });
   setBattleMapOutdoors(board.id, ground.outdoors);

@@ -19,6 +19,7 @@ import {
   TargetLines,
   TokenFigure,
 } from "@/app/campaigns/[campaignId]/BoardStage";
+import { LineWallLayer } from "@/app/campaigns/[campaignId]/BoardLineWalls";
 import {
   AimLayer,
   AimScrim,
@@ -552,6 +553,7 @@ export const BattleMapGrid = memo(
           />
         ) : null}
         {catcher}
+        {view.lineWalls ? <LineWallLayer lines={view.lineWalls} tile={TILE} /> : null}
         {view.lights.map((light, index) => (
           <circle
             key={`light-${index}`}

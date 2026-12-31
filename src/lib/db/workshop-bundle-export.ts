@@ -149,7 +149,7 @@ export const BUNDLE_COLUMNS: Record<string, { carried: string[]; left: Record<st
   },
   prepared_maps: {
     carried: ["name", "notes", "tags_json", "width", "height", "terrain", "ambient", "theme", "lights_json", "seed", "backdrop_path", "backdrop_transform_json", "outdoors", "drop_feet", "moving_parts_json", "drawings_json", "skin_json", "labels_json", "props_json", "doors_json", "zones_json", "overlay_path", "ambience_json", "addon_view_json"],
-    left: { ...IDENTITY },
+    left: { ...IDENTITY, line_walls_json: "a bundle has no place for them yet; the map's notes say so (bundleMapNotes)" },
   },
   encounter_templates: {
     carried: ["name", "enemies_json", "battlefield", "map_json", "notes", "extras_json", "setup_json"],
@@ -271,6 +271,15 @@ export type ExportResult =
 // the private-source mark below are those of what was picked. `images: false`
 // reads no picture, for a listing of what is here.
 export type ExportOptions = { only?: BookPick | null; images?: boolean };
+
+// A bundle has no place for walls kept as lines (map-line-walls.ts), so a map
+// that has them would arrive as open ground: its notes say what is missing.
+function bundleMapNotes(row: Row): string {
+  const notes = str(row.notes);
+  const hasLines = parseJson<unknown[]>(str(row.line_walls_json, "[]"), []).length > 0;
+  const missing = "This map's walls were kept as lines, which are not in this file. Import the original drawing again to have them.";
+  return hasLines ? [missing, notes].filter(Boolean).join("\n\n") : notes;
+}
 
 export function exportWorkshopBundle(
   workshopId: string,
@@ -569,7 +578,7 @@ export function exportWorkshopBundle(
       const backdrop = loadImage(row.backdrop_path, budget);
       return {
         name: str(row.name),
-        notes: str(row.notes),
+        notes: bundleMapNotes(row),
         tags: parseJson<string[]>(str(row.tags_json, "[]"), []),
         width: Number(row.width) || 1,
         height: Number(row.height) || 1,

@@ -814,6 +814,7 @@ export function buildPlayerMapView(
           doors: map.doors,
           zones: map.zones,
           ...(map.movingParts.length ? { movingParts: map.movingParts } : {}),
+          ...(map.lineWalls.length ? { lineWalls: map.lineWalls } : {}),
           ...(map.overlayPath ? { overlayPath: map.overlayPath } : {}),
           tokenHp: Object.fromEntries(
             shownTokens.flatMap((token) => {

@@ -56,6 +56,8 @@ const importSchema = z.object({
   do: z.literal("import-uvtt"),
   name: z.string().trim().min(1).max(80),
   backdropPath: z.string().refine(isBackdropPath, "Not an uploaded file.").optional(),
+  // Keep the file's walls as lines instead of turning them into squares.
+  lineWalls: z.boolean().optional(),
   file: z.object({
     resolution: z.object({
       map_origin: z.object({ x: z.number(), y: z.number() }).optional(),
@@ -157,6 +159,7 @@ export async function POST(
       name: body.name,
       file: body.file,
       backdropPath: body.backdropPath,
+      lineWalls: "lineWalls" in body && body.lineWalls,
     });
     return "error" in outcome
       ? Response.json({ error: engineLine(outcome.error, t) }, { status: 422 })

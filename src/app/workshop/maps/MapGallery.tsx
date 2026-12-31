@@ -26,7 +26,7 @@ const CARD_CELL = 16;
 
 function MapThumb({ map, genre }: { map: PreparedMap; genre: string | null | undefined }) {
   const thumb = useMapThumb(
-    map.backdrop
+    map.backdrop || map.lineWalls?.length
       ? null
       : {
           width: map.width,
@@ -46,7 +46,7 @@ function MapThumb({ map, genre }: { map: PreparedMap; genre: string | null | und
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumb} alt="" className="map-fade-in block size-full object-cover" />
       ) : (
-        <TerrainCanvas terrain={map.terrain} width={map.width} height={map.height} backdrop={map.backdrop} />
+        <TerrainCanvas terrain={map.terrain} width={map.width} height={map.height} backdrop={map.backdrop} lineWalls={map.lineWalls} />
       )}
     </div>
   );

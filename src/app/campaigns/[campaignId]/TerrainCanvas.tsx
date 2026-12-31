@@ -10,6 +10,8 @@ import type { Stamp } from "@/lib/battlemap/stamp";
 import type { ShapeTool } from "@/lib/battlemap/tools";
 import type { DoorStates, LightZone, MapLabel, MapProp, ZoneKind } from "@/lib/battlemap/scene";
 import type { AmbientLight, MapLight, XY } from "@/lib/battlemap/types";
+import type { LineWall } from "@/lib/battlemap/line-walls";
+import { drawLineWalls } from "@/app/campaigns/[campaignId]/lineWallDraw";
 import {
   drawBackdropHandles,
   drawBorderGuard,
@@ -84,6 +86,7 @@ export function TerrainCanvas({
   props,
   doors,
   zones,
+  lineWalls,
   overlayPath,
   tool = null,
   zoomable = false,
@@ -123,6 +126,8 @@ export function TerrainCanvas({
   props?: MapProp[];
   doors?: DoorStates;
   zones?: LightZone[];
+  // Walls kept as the lines an import drew (src/lib/battlemap/line-walls.ts).
+  lineWalls?: LineWall[];
   overlayPath?: string;
   tool?: CanvasTool | null;
   zoomable?: boolean;
@@ -228,6 +233,9 @@ export function TerrainCanvas({
       fx.style.width = `${tile * width}px`;
       fx.style.height = `${tile * height}px`;
     }
+    if (lineWalls?.length && shows("terrain")) {
+      drawLineWalls(context, lineWalls, tile);
+    }
     // A thing placed since the last draw pops in. Thumbnails hold no tool and
     // never pop, so a gallery of them is not a gallery of animation loops.
     const popping = drawPlaced(context, birthsRef.current, {
@@ -259,7 +267,7 @@ export function TerrainCanvas({
       drawBorderGuard(context, width, height, tile);
     }
     drawToolPreview(context, { tool, hover, drag, painting, terrain, width, height, tile });
-  }, [terrain, width, height, backdrop, image, lights, labels, props, doors, zones, parts, overlay, tool, hover, drag, painting, selected, ground, hidden, showGrid, dmView, guard]);
+  }, [terrain, width, height, backdrop, image, lights, labels, props, doors, zones, lineWalls, parts, overlay, tool, hover, drag, painting, selected, ground, hidden, showGrid, dmView, guard]);
 
   // The observer subscribes once; the draw it calls is whichever is current.
   // Keeping the two apart means a hover does not re-subscribe to resizes.

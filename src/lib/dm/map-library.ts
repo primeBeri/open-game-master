@@ -314,7 +314,7 @@ export function setLibraryBackdrop(
 // not this one.
 export function importUvttIntoLibrary(
   campaign: Campaign,
-  input: { name: string; file: unknown; backdropPath?: string },
+  input: { name: string; file: unknown; backdropPath?: string; lineWalls?: boolean },
 ): LibraryOutcome<PreparedMap> & { notes?: string[] } {
   // A One Page Dungeon export (docs/vtt-parity-implementation-plan.md
   // 12.2) arrives through the same door as a Universal VTT file; the
@@ -341,7 +341,7 @@ export function importUvttIntoLibrary(
     });
     return { ok: true, map, notes: dungeon.map.notes };
   }
-  const parsed = parseUvtt(input.file);
+  const parsed = parseUvtt(input.file, { lineWalls: input.lineWalls });
   if ("error" in parsed) {
     return { error: parsed.error };
   }
@@ -357,6 +357,7 @@ export function importUvttIntoLibrary(
     ambient: parsed.map.ambient,
     theme: parsed.map.theme,
     lights: parsed.map.lights,
+    lineWalls: parsed.map.lineWalls,
     seed: 0,
     backdrop: input.backdropPath
       ? { path: input.backdropPath, transform: normalizeBackdropTransform({}) }
@@ -404,6 +405,7 @@ export function captureBoardIntoLibrary(
       addonView: map.addonView,
       dropFeet: map.dropFeet,
       movingParts: drawn.parts,
+      lineWalls: map.lineWalls,
     }),
   };
 }
@@ -461,6 +463,7 @@ export function deployPreparedMap(campaign: Campaign, mapId: string): LibraryOut
     addonView: prepared.addonView,
     dropFeet: prepared.dropFeet,
     movingParts: prepared.movingParts,
+    lineWalls: prepared.lineWalls,
   });
   setBattleMapBackdrop(live.id, prepared.backdrop?.path ?? "", prepared.backdrop?.transform ?? null);
   restandOnPrepared(live.id, prepared);
@@ -552,6 +555,7 @@ export function openSceneOnPreparedMap(
     addonView: prepared.addonView,
     dropFeet: prepared.dropFeet,
     movingParts: prepared.movingParts,
+    lineWalls: prepared.lineWalls,
   });
   const spawns = partySpawnTiles(prepared.terrain, prepared.width, prepared.height, sheets.length);
   const fallback: XY = spawns[0] ?? { x: 1, y: 1 };

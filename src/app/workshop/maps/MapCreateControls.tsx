@@ -26,7 +26,7 @@ export function MapCreateControls({
   // Resolves with the created map so the name field can clear itself only
   // when something was actually made.
   onCreate: (body: Record<string, unknown>) => Promise<{ map?: PreparedMap } | null>;
-  onImport: (file: File) => void;
+  onImport: (file: File, lineWalls: boolean) => void;
 }) {
   return (
     <MapForge

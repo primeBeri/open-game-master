@@ -2,6 +2,7 @@ import type { MapTheme } from "@/lib/battlemap/generate";
 import type { Backdrop } from "@/lib/battlemap/backdrop";
 import type { DoorStates, LightZone, MapDrawing, MapLabel, MapProp, SceneAmbience } from "@/lib/battlemap/scene";
 import type { MovingPart } from "@/lib/battlemap/moving-parts";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import type { MapSkin } from "@/lib/battlemap/skins";
 import type { AmbientLight, MapLight } from "@/lib/battlemap/types";
 
@@ -35,6 +36,8 @@ export type PreparedMap = {
   props: MapProp[];
   doors: DoorStates;
   zones: LightZone[];
+  // Walls kept as the lines an import drew, beside the terrain.
+  lineWalls?: LineWall[];
   overlayPath: string;
   ambience: SceneAmbience;
   // Marks made at the table that came back with a captured board.

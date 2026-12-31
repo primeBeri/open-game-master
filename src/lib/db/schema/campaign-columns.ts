@@ -591,4 +591,9 @@ export function addCampaignColumns(db: SqliteDatabase) {
   // carry what they have done.
   addColumns("prepared_maps", [["moving_parts_json", `TEXT NOT NULL DEFAULT '[]'`]]);
   addColumns("battle_maps", [["moving_parts_json", `TEXT NOT NULL DEFAULT '[]'`]]);
+  // The walls of an imported map kept as lines, which take no square
+  // (src/lib/battlemap/line-walls.ts). '[]' is a map whose walls are squares.
+  // On both tables, as a deployed map keeps the walls it was imported with.
+  addColumns("prepared_maps", [["line_walls_json", `TEXT NOT NULL DEFAULT '[]'`]]);
+  addColumns("battle_maps", [["line_walls_json", `TEXT NOT NULL DEFAULT '[]'`]]);
 }

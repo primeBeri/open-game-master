@@ -133,7 +133,7 @@ export function MapForge({
   // Library: make a map. Resolves with it so the name clears only when
   // something was actually made.
   onCreate?: (body: Record<string, unknown>) => Promise<{ map?: PreparedMap } | null>;
-  onImport?: (file: File) => void;
+  onImport?: (file: File, lineWalls: boolean) => void;
   // Where a roll's map comes from. The library generates it here; the studio
   // asks the server, which may refuse.
   generate: (roll: ForgeRoll) => Promise<ForgeMap | null> | ForgeMap | null;
@@ -156,6 +156,7 @@ export function MapForge({
   const [shown, setShown] = useState<(Entry & { rollId: number; stretch: number }) | null>(null);
   const [history, setHistory] = useState<Entry[]>([]);
   const [rolling, setRolling] = useState(false);
+  const [lineWalls, setLineWalls] = useState(false);
   const rollCount = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -397,7 +398,7 @@ export function MapForge({
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {
-                    onImport?.(file);
+                    onImport?.(file, lineWalls);
                   }
                   event.target.value = "";
                 }}
@@ -411,6 +412,20 @@ export function MapForge({
               >
                 <FileUp className="size-3" /> {t("Import .dd2vtt")}
               </button>
+              <label
+                title={t("For a drawing with thin or slanted walls: they stay lines between the squares, and no square is lost to them")}
+                className="flex min-h-9 items-center gap-1.5 text-stone-400"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-amber-400"
+                  checked={lineWalls}
+                  disabled={busy}
+                  onChange={(event) => setLineWalls(event.target.checked)}
+                  data-testid="map-import-line-walls"
+                />
+                {t("Keep walls as lines")}
+              </label>
               {board ? (
                 <button
                   type="button"

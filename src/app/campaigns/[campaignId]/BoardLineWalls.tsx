@@ -1,0 +1,21 @@
+import type { LineWall } from "@/lib/battlemap/line-walls";
+import { LINE_WALL_COLOUR, LINE_WALL_EDGE, LINE_WALL_WIDTH } from "@/app/campaigns/[campaignId]/lineWallDraw";
+
+// The walls an imported map kept as lines, over the ground and under the
+// figures. Only a view that carries them draws any (view-types.ts lineWalls).
+export function LineWallLayer({ lines, tile }: { lines: readonly LineWall[]; tile: number }) {
+  const ends = (line: LineWall) => ({ x1: line.a.x * tile, y1: line.a.y * tile, x2: line.b.x * tile, y2: line.b.y * tile });
+  return (
+    <g data-layer="line-walls" pointerEvents="none" strokeLinecap="round">
+      {/* Every edge first, so no line's edge crosses the line it meets. */}
+      <g stroke={LINE_WALL_EDGE.colour} strokeWidth={LINE_WALL_EDGE.width * tile}>
+        {lines.map((line, index) => (
+          <line key={index} {...ends(line)} />
+        ))}
+      </g>
+      {lines.map((line, index) => (
+        <line key={index} data-kind={line.kind} {...ends(line)} stroke={LINE_WALL_COLOUR[line.kind]} strokeWidth={LINE_WALL_WIDTH * tile} />
+      ))}
+    </g>
+  );
+}

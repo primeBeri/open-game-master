@@ -39,6 +39,8 @@ import { normalizeMovingParts, type MovingPart } from "@/lib/battlemap/moving-pa
 import { isUploadedImagePath } from "@/lib/uploads";
 import { parseMapAddonView, type MapAddonView } from "@/lib/addons/map-view";
 import { writeMapAddonView } from "@/lib/db/map-addon-view";
+import { readMapLineWalls, writeMapLineWalls } from "@/lib/db/map-line-walls";
+import type { LineWall } from "@/lib/battlemap/line-walls";
 
 // Persistence for tactical battle maps. One map per encounter; the active
 // map is always found through the active encounter, so ended encounters
@@ -92,6 +94,9 @@ export type BattleMap = {
   // The squares that change in play, with what each has done on this board
   // (src/lib/battlemap/moving-parts.ts).
   movingParts: MovingPart[];
+  // Walls that are lines between squares, not in `terrain`; empty for a map
+  // whose walls are squares (src/lib/battlemap/line-walls.ts).
+  lineWalls: LineWall[];
 };
 
 type MapRow = {
@@ -120,6 +125,7 @@ type MapRow = {
   drop_feet?: number | null;
   found_json?: string | null;
   moving_parts_json?: string | null;
+  line_walls_json?: string | null;
 };
 
 export type SceneExtras = {
@@ -186,6 +192,7 @@ function mapRow(row: MapRow): BattleMap {
     dropFeet: normalizeDropFeet(row.drop_feet),
     found: normalizeFound(parseJson<unknown>(row.found_json ?? "[]", []), row.terrain),
     movingParts: normalizeMovingParts(parseJson<unknown>(row.moving_parts_json ?? "[]", []), row.width, row.height, { live: true }),
+    lineWalls: readMapLineWalls(row),
   };
 }
 
@@ -243,6 +250,8 @@ export function createBattleMap(input: {
   dropFeet?: number | null;
   // What moves on it, as the prepared map was drawn.
   movingParts?: MovingPart[];
+  // And its walls, where they are lines.
+  lineWalls?: LineWall[];
 }): BattleMap {
   const id = crypto.randomUUID();
   const now = nowIso();
@@ -292,6 +301,9 @@ export function createBattleMap(input: {
   }
   if (input.movingParts?.length) {
     setBattleMapMovingParts(id, input.movingParts);
+  }
+  if (input.lineWalls?.length) {
+    writeMapLineWalls("battle_maps", id, input.lineWalls);
   }
   return getBattleMap(id) as BattleMap;
 }
@@ -407,6 +419,8 @@ export function replaceBattleMapTerrain(
     // What moves on the new ground; absent means nothing does, as the old
     // ground's parts named squares that are gone.
     movingParts?: MovingPart[];
+    // Likewise the old ground's line walls.
+    lineWalls?: LineWall[];
   },
 ) {
   keepRow("battle_maps", mapId);
@@ -438,6 +452,7 @@ export function replaceBattleMapTerrain(
   setBattleMapSkin(mapId, input.skin ?? null);
   setBattleMapMovingParts(mapId, input.movingParts ?? []);
   writeMapAddonView("battle_maps", mapId, input.addonView ?? null);
+  writeMapLineWalls("battle_maps", mapId, input.lineWalls ?? []);
 }
 
 // The skin a board is painted with, normalised on the way in like every

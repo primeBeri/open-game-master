@@ -345,7 +345,7 @@ export function DmMapLibraryPanel({
   // A Universal VTT export. The picture goes through /api/upload first,
   // which is this app's one image writer; only the geometry is sent to the
   // import, so a 12MB drawing does not travel twice.
-  async function importUvtt(file: File) {
+  async function importUvtt(file: File, lineWalls: boolean) {
     setBusy(true);
     setError("");
     setNote("");
@@ -380,6 +380,7 @@ export function DmMapLibraryPanel({
         do: "import-uvtt",
         name: nameFromFilename(file.name),
         ...(backdropPath ? { backdropPath } : {}),
+        ...(lineWalls ? { lineWalls } : {}),
         file: geometry,
       });
       if (result?.map) {
@@ -481,7 +482,7 @@ export function DmMapLibraryPanel({
                 genre={state.genre}
                 showHeading={false}
                 onCreate={create}
-                onImport={(file) => void importUvtt(file)}
+                onImport={(file, lineWalls) => void importUvtt(file, lineWalls)}
               />
               {/* Only drawn when an admin has switched a map addon on. */}
               <AddonMapGenerator campaignId={campaignId} onCreated={(id) => void load().then(() => select(id))} />
@@ -507,7 +508,7 @@ export function DmMapLibraryPanel({
         board={state.board}
         genre={state.genre}
         onCreate={create}
-        onImport={(file) => void importUvtt(file)}
+        onImport={(file, lineWalls) => void importUvtt(file, lineWalls)}
       />
       <AddonMapGenerator campaignId={campaignId} onCreated={(id) => void load().then(() => setSelectedId(id))} />
 
