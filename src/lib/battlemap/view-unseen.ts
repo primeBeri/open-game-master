@@ -1,3 +1,4 @@
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { publishEphemeral } from "@/lib/events";
 import { isConditionNamed } from "@/lib/srd/feature-names";
 import { addFound, type BattleMap } from "@/lib/db/battle-maps";
@@ -99,6 +100,7 @@ export function partyFinds(input: {
     sight: sightTerrainFor(map),
     width: map.width,
     height: map.height,
+    walls: lineWallsOf(map),
     lit: light,
     lookers,
     found,

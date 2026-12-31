@@ -1,3 +1,4 @@
+import type { LineWalls } from "@/lib/battlemap/line-walls";
 import { computeFov } from "@/lib/battlemap/los";
 import {
   ENGINE_GROUND,
@@ -210,6 +211,7 @@ export function sightFinds(input: {
   sight: string;
   width: number;
   height: number;
+  walls?: LineWalls | null;
   lit: ReadonlySet<number>;
   lookers: Looker[];
   found: ReadonlySet<number>;
@@ -238,7 +240,7 @@ export function sightFinds(input: {
       const tiles = sight.split("");
       tiles[index] = TERRAIN.floor;
       const spot = at(index);
-      seen = computeFov(tiles.join(""), width, height, spot.x, spot.y, Math.max(width, height));
+      seen = computeFov(tiles.join(""), width, height, spot.x, spot.y, Math.max(width, height), input.walls);
       mirrorSight.set(index, seen);
     }
     return seen;

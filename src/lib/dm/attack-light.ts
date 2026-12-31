@@ -15,6 +15,7 @@
 // Off the map there is nothing to measure: the conditions (blinded,
 // invisible, hidden) are the whole answer, as before.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { horrorVeilTiles } from "@/lib/srd/genre-a-horror-holds";
 import { candleSightTiles } from "@/lib/dm/genre-gb-horror";
 import { getClock } from "@/lib/db/clock";
@@ -103,7 +104,7 @@ export function sensesReaching(encounterId: string | null, viewer: Placed & { se
   if (!unveils) {
     return past;
   }
-  const clear = !map || !from || !to || hasLineOfSightBetween(map.terrain, map.width, spaceOf(from), spaceOf(to));
+  const clear = !map || !from || !to || hasLineOfSightBetween(map.terrain, map.width, spaceOf(from), spaceOf(to), lineWallsOf(map));
   return { ...past, invisible: unveilsAt(unveils, apart, clear) };
 }
 
@@ -186,6 +187,7 @@ function sightByLight(input: {
     terrain: map.terrain,
     width: map.width,
     height: map.height,
+    lineWalls: lineWallsOf(map),
     ambient,
     zones: patches,
     obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity,
@@ -250,7 +252,7 @@ export function standsInDarkness(campaignId: string, encounterId: string, refId:
   if ((zones.length ? ambientAt(zones, at.x, at.y, ambient) : ambient) !== "dark") {
     return false;
   }
-  const vision = { terrain: map.terrain, width: map.width, height: map.height, ambient, zones, obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity, id: map.id };
+  const vision = { terrain: map.terrain, width: map.width, height: map.height, lineWalls: lineWallsOf(map), ambient, zones, obscureBeyond: map.outdoors ? weatherObscurementTiles(clock.weather) : Infinity, id: map.id };
   return !cachedLitTiles(vision, listTokens(map.id), lightSourcesWithZones(map)).has(tileIndex(map.width, at.x, at.y));
 }
 
@@ -300,7 +302,7 @@ export function fearAsRolled(
     sources.length > 0 &&
     sources.every((source) => {
       const token = getTokenByRef(map.id, source);
-      return token !== null && !hasLineOfSight(map.terrain, map.width, token.x, token.y, self.x, self.y);
+      return token !== null && !hasLineOfSight(map.terrain, map.width, token.x, token.y, self.x, self.y, lineWallsOf(map));
     });
   return unseen ? conditions.filter((entry) => entry !== frightened) : conditions;
 }

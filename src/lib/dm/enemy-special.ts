@@ -1,3 +1,4 @@
+import type { TemplateMap } from "@/lib/battlemap/template";
 import type { Campaign } from "@/lib/db/campaigns";
 import type { DmTurn } from "@/lib/db/dm-turns";
 import { getActiveEncounter, getEnemy, listEnemies, turnKey, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
@@ -88,7 +89,7 @@ function inBounds(map: { width: number; height: number }, at: XY): boolean {
 // once; a cone, a line or a cube from each square it fills, toward each
 // creature it fights and the eight ways around; a burst or a cube laid at a
 // point, on each creature it fights.
-function placements(map: { terrain: string; width: number; height: number }, area: AreaShape, space: XY[], at: XY, foeSpots: XY[]): Array<{ cells: number[]; toward?: XY; at?: XY }> {
+function placements(map: TemplateMap, area: AreaShape, space: XY[], at: XY, foeSpots: XY[]): Array<{ cells: number[]; toward?: XY; at?: XY }> {
   const shape = area.shape === "cylinder" ? "sphere" : area.shape;
   const reach = Math.max(1, Math.round(area.feet / TILE_FEET));
   const around = (origin: XY) => {
@@ -129,7 +130,7 @@ type Field = {
 
 // The best use of one ability from one square, or null when none is worth
 // the turn.
-function bestFrom(field: Field, map: { id: string; terrain: string; width: number; height: number }, tokens: BattleToken[], ability: MonsterAbility, area: AreaShape, at: XY, cost: number): Plan | null {
+function bestFrom(field: Field, map: TemplateMap & { id: string }, tokens: BattleToken[], ability: MonsterAbility, area: AreaShape, at: XY, cost: number): Plan | null {
   const space = footprintTiles(at, enemyFootprint(field.enemy));
   const foeSpots = field.foes.flatMap((foe) => {
     const token = tokens.find((entry) => entry.refId === foe.id);

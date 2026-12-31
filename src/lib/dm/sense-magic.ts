@@ -15,6 +15,7 @@
 // hides it (total cover); off a board the party's own carried items are all
 // the engine can place.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getBattleMapForEncounter, getTokenByRef, type BattleMap } from "@/lib/db/battle-maps";
 import { getActiveEncounter, listEnemies } from "@/lib/db/encounters";
 import { listDroppedItems } from "@/lib/db/dropped-items";
@@ -39,7 +40,7 @@ const DECEIVING = ["invisible", "blur", "mirror image", "disguise self", "disgui
 const apart = (a: XY, b: XY) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 function inSight(map: BattleMap, from: XY, at: XY, feet: number): boolean {
-  return apart(from, at) * 5 <= feet && hasLineOfSight(map.terrain, map.width, from.x, from.y, at.x, at.y);
+  return apart(from, at) * 5 <= feet && hasLineOfSight(map.terrain, map.width, from.x, from.y, at.x, at.y, lineWallsOf(map));
 }
 
 function schoolOf(campaignAuthors: string[], spell: string): string {

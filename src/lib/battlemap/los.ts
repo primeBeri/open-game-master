@@ -1,3 +1,4 @@
+import { blockedByLines, sightClear, spacesInSight, type LineWalls } from "@/lib/battlemap/line-walls";
 import {
   blocksSight,
   carriedDimRadius,
@@ -25,6 +26,7 @@ export function computeFov(
   originX: number,
   originY: number,
   radius: number,
+  walls: LineWalls | null = null,
 ): Set<number> {
   const visible = new Set<number>();
   if (!inBounds(width, height, originX, originY)) {
@@ -39,6 +41,9 @@ export function computeFov(
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
       const square = { x, y };
+      if (walls && !sightClear(walls, origin[0], square)) {
+        continue;
+      }
       if (blocks(x, y) ? wallInView(origin[0], square, blocks) : anyLineClear(origin, [square], blocks)) {
         visible.add(tileIndex(width, x, y));
       }
@@ -55,9 +60,10 @@ function wallsOn(terrain: string, width: number): Blocks {
 // Line of sight between two spaces, a list of squares each: a Large creature
 // is seen if any of its four squares is. No line means total cover (SRD 5.1,
 // Cover), so this is what refuses a shot, and it answers the same whichever
-// creature asks.
-export function hasLineOfSightBetween(terrain: string, width: number, from: XY[], to: XY[]): boolean {
-  return anyLineClear(from, to, wallsOn(terrain, width));
+// creature asks. `walls`: the lines the map keeps its walls as, which must let
+// a look through too (line-walls.ts lineWallsOf).
+export function hasLineOfSightBetween(terrain: string, width: number, from: XY[], to: XY[], walls: LineWalls | null = null): boolean {
+  return anyLineClear(from, to, wallsOn(terrain, width)) && (!walls || spacesInSight(walls, from, to));
 }
 
 // The same between two single squares.
@@ -68,8 +74,9 @@ export function hasLineOfSight(
   fromY: number,
   toX: number,
   toY: number,
+  walls: LineWalls | null = null,
 ): boolean {
-  return hasLineOfSightBetween(terrain, width, [{ x: fromX, y: fromY }], [{ x: toX, y: toY }]);
+  return hasLineOfSightBetween(terrain, width, [{ x: fromX, y: fromY }], [{ x: toX, y: toY }], walls);
 }
 
 export type Viewer = {
@@ -96,6 +103,9 @@ export type MapForVision = {
   // at best (heavy rain, fog). Infinity or absent when the air is clear
   // (src/lib/srd/weather.ts).
   obscureBeyond?: number;
+  // The map's line walls (line-walls.ts lineWallsOf); null for a map with
+  // none. Asked for, since a reader that forgot them would see through walls.
+  lineWalls: LineWalls | null;
 };
 
 // How far a viewer can perceive unlit tiles under dim ambient light: dim
@@ -120,7 +130,7 @@ export function litTiles(map: MapForVision, tokens: BattleToken[], lights: MapLi
       })),
   ];
   for (const source of sources) {
-    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius);
+    const glow = computeFov(map.terrain, map.width, map.height, source.x, source.y, source.dimRadius, map.lineWalls);
     for (const idx of glow) {
       lit.add(idx);
     }
@@ -138,7 +148,7 @@ export function visibleTiles(
   precomputedLit?: Set<number>,
 ): Set<number> {
   const maxRadius = Math.max(map.width, map.height);
-  const los = computeFov(map.terrain, map.width, map.height, viewer.x, viewer.y, maxRadius);
+  const los = computeFov(map.terrain, map.width, map.height, viewer.x, viewer.y, maxRadius, map.lineWalls);
   const zones = map.zones ?? [];
   const obscureBeyond = map.obscureBeyond ?? Infinity;
   if (map.ambient === "bright" && !zones.length && !Number.isFinite(obscureBeyond)) {
@@ -238,6 +248,7 @@ export function coverBetweenSpaces(
   height: number,
   from: XY[],
   to: XY[],
+  walls: LineWalls | null = null,
 ): 0 | 2 | 5 {
   let near: { from: XY; to: XY; apart: number } | null = null;
   for (const a of from) {
@@ -252,7 +263,7 @@ export function coverBetweenSpaces(
     // Toe to toe: nothing is between them.
     return 0;
   }
-  const blocked = blockedLines(from, to, wallsOn(terrain, width));
+  const blocked = Math.max(blockedLines(from, to, wallsOn(terrain, width)), walls ? blockedByLines(walls, from, to) : 0);
   if (blocked >= 3) {
     return 5;
   }
@@ -288,6 +299,7 @@ export function coverBetween(
   fromY: number,
   toX: number,
   toY: number,
+  walls: LineWalls | null = null,
 ): 0 | 2 | 5 {
-  return coverBetweenSpaces(terrain, width, height, [{ x: fromX, y: fromY }], [{ x: toX, y: toY }]);
+  return coverBetweenSpaces(terrain, width, height, [{ x: fromX, y: fromY }], [{ x: toX, y: toY }], walls);
 }

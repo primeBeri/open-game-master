@@ -6,6 +6,7 @@
 // character sees by (place-light.ts boardLightFor) and for a feature that
 // asks for dim light or darkness (one-with-shadows.ts brightSquare), which
 // took the dim ring of a lamp for bright light.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getClock } from "@/lib/db/clock";
 import { listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { effectiveAmbient } from "@/lib/battlemap/daylight";
@@ -32,7 +33,7 @@ export function squareLight(map: BattleMap, at: { x: number; y: number }): Light
   ];
   for (const source of sources) {
     const apart = chebyshev(source.x, source.y, at.x, at.y);
-    if (light === "bright" || apart > source.dimRadius || (apart > 0 && !hasLineOfSight(map.terrain, map.width, source.x, source.y, at.x, at.y))) {
+    if (light === "bright" || apart > source.dimRadius || (apart > 0 && !hasLineOfSight(map.terrain, map.width, source.x, source.y, at.x, at.y, lineWallsOf(map)))) {
       continue;
     }
     light = apart <= source.brightRadius ? "bright" : "dim";

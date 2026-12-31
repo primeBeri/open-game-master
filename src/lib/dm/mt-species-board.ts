@@ -8,6 +8,7 @@
 // from the nearest hostile creature they can see (enemy-turn-logic.ts
 // towardSteps). With nobody in sight, no step of that speed is toward
 // anyone.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { listHiddenRefIds, listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { listEnemies, type Encounter } from "@/lib/db/encounters";
 import { hasLineOfSight } from "@/lib/battlemap/los";
@@ -53,7 +54,7 @@ export function aggressiveRefusal(input: {
     ? []
     : listTokens(map.id)
         .filter((other) => standing.has(other.refId) && !hidden.has(other.refId))
-        .filter((other) => hasLineOfSight(map.terrain, map.width, token.x, token.y, other.x, other.y));
+        .filter((other) => hasLineOfSight(map.terrain, map.width, token.x, token.y, other.x, other.y, lineWallsOf(map)));
   const nearest = (at: XY) => (seen.length ? Math.min(...seen.map((foe) => chebyshev(at.x, at.y, foe.x, foe.y))) : Number.POSITIVE_INFINITY);
   const allowed = seen.length ? towardSteps(token, path, paidFrom, nearest) : path.slice(0, paidFrom);
   if (allowed.length >= path.length) {

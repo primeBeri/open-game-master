@@ -19,6 +19,7 @@
 // from rollEnemySave (forced-save.ts) and applyEnemyDamage (enemy-damage.ts);
 // this module must not import either.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { castFromHiding } from "@/lib/dm/attack-marks";
 import { sideOf } from "@/lib/dm/combatant";
 import { getBattleMapForEncounter, getTokenByRef } from "@/lib/db/battle-maps";
@@ -79,7 +80,7 @@ export function seesOnBoard(encounterId: string, fromRef: string, toRef: string)
   }
   const { map, from, to } = placed;
   // `self`: an area its own caster sees through does not stand in their way (zones.ts seenThroughBy).
-  return hasLineOfSightBetween(sightTerrainFor(map, { self: fromRef }), map.width, spaceOf(from), spaceOf(to));
+  return hasLineOfSightBetween(sightTerrainFor(map, { self: fromRef }), map.width, spaceOf(from), spaceOf(to), lineWallsOf(map));
 }
 
 // A creature that has just died has no token: the line of sight is drawn to
@@ -89,7 +90,7 @@ function seesWhereItDied(encounterId: string, fromRef: string, toRef: string): b
   const map = getBattleMapForEncounter(encounterId);
   const from = map && !getTokenByRef(map.id, toRef) ? getTokenByRef(map.id, fromRef) : null;
   const space = from ? deathSpaceOf(getEncounter(encounterId)?.campaignId ?? "", toRef) : null;
-  return !map || !from || !space || hasLineOfSightBetween(sightTerrainFor(map, { self: fromRef }), map.width, spaceOf(from), footprintTiles(space, space.footprint));
+  return !map || !from || !space || hasLineOfSightBetween(sightTerrainFor(map, { self: fromRef }), map.width, spaceOf(from), footprintTiles(space, space.footprint), lineWallsOf(map));
 }
 
 // The board and both tokens, when both creatures stand on it; null when the

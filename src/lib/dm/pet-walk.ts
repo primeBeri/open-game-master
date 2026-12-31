@@ -14,6 +14,7 @@
 // attacks it draws (opportunity-pets.ts) and the areas it enters
 // (zone-triggers.ts). A pet has no turn in the order; it moves on its owner's.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { openDoorsWalked } from "@/lib/dm/line-doors";
 import { footprintDistance } from "@/lib/battlemap/footprint";
 import { hasLineOfSightBetween } from "@/lib/battlemap/los";
@@ -266,7 +267,7 @@ export function petCloses(
   }
   const reach = Math.max(1, Math.floor(feet / 5));
   const apart = tilesApart(token, foe);
-  const sees = (at: XY) => hasLineOfSightBetween(map.terrain, map.width, spaceOf({ ...token, ...at }), spaceOf(foe));
+  const sees = (at: XY) => hasLineOfSightBetween(map.terrain, map.width, spaceOf({ ...token, ...at }), spaceOf(foe), lineWallsOf(map));
   const toe = clear ? 0 : 1;
   if (apart <= reach && (apart <= toe || sees(token))) {
     return null;

@@ -10,11 +10,12 @@
 // thin module beside it (conjured-strike.ts) reads the live board and moves
 // the weapon's square once nothing can refuse the attack.
 
+import { lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
 import { footprintDistance, footprintTiles, type Footprint } from "@/lib/battlemap/footprint";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { chebyshev, inBounds, tileIndex, TERRAIN, type XY } from "@/lib/battlemap/types";
 
-export type StrikeBoard = { terrain: string; width: number; height: number };
+export type StrikeBoard = { terrain: string; width: number; height: number; lineWalls: readonly LineWall[] | undefined };
 
 // How the weapon may get to a square it strikes from this time:
 // - "place": it is being set down (the casting turn with no square named, or
@@ -66,7 +67,7 @@ function strikesFrom(input: StrikeSpotInput, at: XY): boolean {
   if (apart > input.reachTiles) {
     return false;
   }
-  return apart <= 1 || hasLineOfSight(board.terrain, board.width, at.x, at.y, target.at.x, target.at.y);
+  return apart <= 1 || hasLineOfSight(board.terrain, board.width, at.x, at.y, target.at.x, target.at.y, lineWallsOf(board));
 }
 
 // Every square the weapon can fly to within `budget` tiles of `from`: walls
@@ -112,7 +113,7 @@ export function conjuredStrikeSpot(input: StrikeSpotInput): StrikeSpot {
     for (let y = 0; y < board.height; y += 1) {
       for (let x = 0; x < board.width; x += 1) {
         const at = { x, y };
-        if (chebyshev(caster.x, caster.y, x, y) <= input.rangeTiles && hasLineOfSight(board.terrain, board.width, caster.x, caster.y, x, y)) {
+        if (chebyshev(caster.x, caster.y, x, y) <= input.rangeTiles && hasLineOfSight(board.terrain, board.width, caster.x, caster.y, x, y, lineWallsOf(board))) {
           candidates.push({ at, cost: origin ? chebyshev(origin.x, origin.y, x, y) : 0 });
         }
       }

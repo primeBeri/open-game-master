@@ -1,3 +1,4 @@
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { openDoorsWalked, walkedPart } from "@/lib/dm/line-doors";
 import type { Campaign } from "@/lib/db/campaigns";
 import { COWERING } from "@/lib/srd/genre-b-conditions";
@@ -203,7 +204,7 @@ export function approachTarget(
   const sightFrom = (at: XY) => {
     const to = nearestFootprintTile(target, theirs, at);
     const from = nearestFootprintTile(at, mine, to);
-    return hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y);
+    return hasLineOfSight(map.terrain, map.width, from.x, from.y, to.x, to.y, lineWallsOf(map));
   };
   const reachesFrom = (at: XY) => {
     const distance = apart(at);

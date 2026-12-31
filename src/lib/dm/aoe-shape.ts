@@ -15,7 +15,7 @@ import { getEnemy } from "@/lib/db/encounters";
 import { getBattleMapForEncounter, listStandings } from "@/lib/db/battle-maps";
 import { findSpellByName } from "@/lib/content";
 import { authoredSpellRow } from "@/lib/srd/spell-mechanics";
-import { templateTiles, type TemplateShape } from "@/lib/battlemap/template";
+import { templateTiles, type TemplateMap, type TemplateShape } from "@/lib/battlemap/template";
 import { footprintDistance, enemyFootprint, footprintTiles } from "@/lib/battlemap/footprint";
 import { tokenFootprint } from "@/lib/dm/board-reach";
 import { layZone } from "@/lib/battlemap/zones";
@@ -69,7 +69,7 @@ type Creature = { id: string; name: string };
 // list against these, and the turn the server plays for a creature aims its
 // breath over the same ones (enemy-special.ts), so what it picks is never a
 // placement the check below refuses.
-export function placementCells(map: { terrain: string; width: number; height: number }, area: AreaShape, casterSpace: XY[], origin: XY, target: XY): number[] {
+export function placementCells(map: TemplateMap, area: AreaShape, casterSpace: XY[], origin: XY, target: XY): number[] {
   const shape: TemplateShape = area.shape === "cylinder" ? "sphere" : area.shape;
   // A burst around a creature larger than a square spreads from its whole
   // space: every square within reach of any square it fills.

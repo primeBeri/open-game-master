@@ -1,3 +1,4 @@
+import { lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
 import { chebyshev, inBounds, sealsPassage, tileIndex, type XY } from "@/lib/battlemap/types";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 
@@ -59,7 +60,7 @@ export type TemplateSpec = {
   sizeFeet: number;
 };
 
-export type TemplateMap = { terrain: string; width: number; height: number };
+export type TemplateMap = { terrain: string; width: number; height: number; lineWalls: readonly LineWall[] | undefined };
 
 function feetToTiles(feet: number): number {
   return Math.max(1, Math.round(feet / 5));
@@ -196,7 +197,7 @@ export function templateTiles(map: TemplateMap, spec: TemplateSpec): number[] {
     if (seen.has(idx) || sealsPassage(map.terrain[idx] ?? "#")) {
       continue;
     }
-    if (!hasLineOfSight(map.terrain, map.width, origin.x, origin.y, x, y)) {
+    if (!hasLineOfSight(map.terrain, map.width, origin.x, origin.y, x, y, lineWallsOf(map))) {
       continue;
     }
     seen.add(idx);

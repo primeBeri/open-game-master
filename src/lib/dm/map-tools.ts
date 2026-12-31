@@ -1568,7 +1568,7 @@ export function pcAttackSpatials(
   const distance = tilesApart(attacker, target);
   return {
     // Blade Barrier's three-quarters cover counts as a wall's (zone-rules.ts).
-    cover: Math.max(coverBetweenSpaces(map.terrain, map.width, map.height, spaceOf(attacker), spaceOf(target)), zoneCoverBetween(encounterId, characterId, enemyId, from)) as 0 | 2 | 5,
+    cover: Math.max(coverBetweenSpaces(map.terrain, map.width, map.height, spaceOf(attacker), spaceOf(target), lineWallsOf(map)), zoneCoverBetween(encounterId, characterId, enemyId, from)) as 0 | 2 | 5,
 
     // Past the weapon's normal range but inside its long range: the SRD
     // penalty is disadvantage, and checkPcAttackRange allows up to double.
@@ -1613,7 +1613,7 @@ export function checkPcAttackRange(
   const attacker = echoAt ? { ...own, ...echoAt } : own;
   const distance = tilesApart(attacker, target);
   const maxTiles = longRangeTilesOf(options);
-  const sighted = hasLineOfSightBetween(map.terrain, map.width, spaceOf(attacker), spaceOf(target));
+  const sighted = hasLineOfSightBetween(map.terrain, map.width, spaceOf(attacker), spaceOf(target), lineWallsOf(map));
 
   if (!options.ranged && distance <= options.reachTiles) {
     // In reach. Toe to toe nothing can stand between; a reach weapon at 10

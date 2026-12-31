@@ -16,6 +16,7 @@
 //
 // Off the map nothing is laid, and the spell resolves as before.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import type { Campaign } from "@/lib/db/campaigns";
 import { getBattleMapForEncounter, getTokenByRef, listStandings, setTokenLight, type BattleMap } from "@/lib/db/battle-maps";
 import { getClock } from "@/lib/db/clock";
@@ -155,7 +156,7 @@ function layFrom(map: BattleMap, from: XY, input: { casterName: string; facts: S
   if (apart > rangeFeet) {
     return { error: `${input.facts.name} is laid within ${rangeFeet} feet of ${input.casterName}, and (${input.at.x},${input.at.y}) is ${apart} feet away. Name a square within range. Nothing was spent.`, retry: true };
   }
-  if (!hasLineOfSight(map.terrain, map.width, from.x, from.y, input.at.x, input.at.y)) {
+  if (!hasLineOfSight(map.terrain, map.width, from.x, from.y, input.at.x, input.at.y, lineWallsOf(map))) {
     return { error: `A wall stands between ${input.casterName} and (${input.at.x},${input.at.y}): ${input.facts.name} needs a clear path to where it is laid. Name a square ${input.casterName} can see. Nothing was spent.`, retry: true };
   }
   return null;

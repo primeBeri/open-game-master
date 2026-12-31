@@ -553,7 +553,7 @@ export const BattleMapGrid = memo(
           />
         ) : null}
         {catcher}
-        {view.lineWalls ? <LineWallLayer lines={view.lineWalls} tile={TILE} /> : null}
+        {view.lineWalls ? <LineWallLayer lines={view.lineWalls} tile={TILE} doorsOnly={!view.fullVision && Boolean(view.backdrop)} /> : null}
         {view.lights.map((light, index) => (
           <circle
             key={`light-${index}`}

@@ -6,9 +6,10 @@
 // Must not import encounter-tools, pc-attack or action-tools: all three
 // call in here.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { oneWithTheRuins } from "@/lib/dm/genre-gb-ruins";
 import { fortifiedCover } from "@/lib/dm/cannon-board-dra";
-import { getBattleMapForEncounter, getTokenByRef, listStandings, listTokens } from "@/lib/db/battle-maps";
+import { getBattleMapForEncounter, getTokenByRef, listStandings, listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { isPetToken } from "@/lib/battlemap/pet-ref";
 import { petOfRef, petThreatens } from "@/lib/dm/pet-on-board";
 import { getEncounter, getEnemy, type Encounter, type EncounterEnemy } from "@/lib/db/encounters";
@@ -70,8 +71,8 @@ export function wallBetween(encounterId: string, refA: string, refB: string): bo
   return walledApart(map, a, b);
 }
 
-const walledApart = (map: { terrain: string; width: number }, a: BattleToken, b: BattleToken) =>
-  !hasLineOfSightBetween(map.terrain, map.width, spaceOf(a), spaceOf(b));
+const walledApart = (map: BattleMap, a: BattleToken, b: BattleToken) =>
+  !hasLineOfSightBetween(map.terrain, map.width, spaceOf(a), spaceOf(b), lineWallsOf(map));
 
 // The creatures within 5 feet of a combatant that a wall stands between, by
 // wallBetween's own check, for the board view's facts on the viewer's square
@@ -106,7 +107,7 @@ export function reachWalled(encounterId: string, reactorRef: string, walkerRef: 
     return false;
   }
   const walker = { ...token, x: walkerAt.x, y: walkerAt.y };
-  return tilesApart(reactor, walker) > 1 && !hasLineOfSightBetween(map.terrain, map.width, spaceOf(reactor), spaceOf(walker));
+  return tilesApart(reactor, walker) > 1 && !hasLineOfSightBetween(map.terrain, map.width, spaceOf(reactor), spaceOf(walker), lineWallsOf(map));
 }
 
 // The side a token's creature fights on while it threatens (alive, able to
@@ -228,7 +229,7 @@ export function grovelingAllyNear(encounterId: string, characterId: string, enem
     if (!token || sideOf(encounter, "sheet", ally.id) !== mine || tilesApart(token, target) * 5 > 10) {
       continue;
     }
-    if (hasLineOfSightBetween(map.terrain, map.width, spaceOf(token), spaceOf(target))) {
+    if (hasLineOfSightBetween(map.terrain, map.width, spaceOf(token), spaceOf(target), lineWallsOf(map))) {
       return ally.name;
     }
   }
@@ -271,7 +272,7 @@ export function coverFor(encounterId: string, attackerRef: string, targetRef: st
   if (!map || !attacker || !target) {
     return 0;
   }
-  const terrain = coverBetweenSpaces(map.terrain, map.width, map.height, spaceOf(attacker), spaceOf(target));
+  const terrain = coverBetweenSpaces(map.terrain, map.width, map.height, spaceOf(attacker), spaceOf(target), lineWallsOf(map));
 
   // Blade Barrier gives three-quarters cover to what stands behind it (zone-rules.ts).
   const blades = zoneCoverBetween(encounterId, attackerRef, targetRef, undefined, targetAt);
@@ -316,7 +317,7 @@ export function coverFromPoint(encounterId: string, at: { x: number; y: number }
     return 0;
   }
   const to = spaceOf(target);
-  const terrain = coverBetweenSpaces(map.terrain, map.width, map.height, [at], to);
+  const terrain = coverBetweenSpaces(map.terrain, map.width, map.height, [at], to, lineWallsOf(map));
   const blades = zoneCoverFromPoint(encounterId, at, targetRef);
   return terrain === 5 || blades === 5 ? 5 : creatureOnLine(map.id, [at], to, [targetRef]) || twilightShroudCover(map, targetRef) ? 2 : terrain;
 }

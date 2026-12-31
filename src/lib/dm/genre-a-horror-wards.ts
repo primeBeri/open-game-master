@@ -9,6 +9,7 @@
 //     or within the rig's area (src/lib/dm/genre-gh-wards.ts lays it).
 //   Walk Between (occultist 11): "teleport 60 ft to a space you can see": a
 //     square with no line of sight from where the occultist stands is refused.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getTokenByRef, type BattleMap } from "@/lib/db/battle-maps";
 import type { BattleToken } from "@/lib/battlemap/types";
 import { getActiveEncounter } from "@/lib/db/encounters";
@@ -34,7 +35,7 @@ export function horrorTeleportRefusal(
   spell: string | undefined,
 ): ToolError | null {
   const landed = { ...token, x: to.x, y: to.y };
-  if (spell && isNamed(spell, "Walk Between") && !hasLineOfSightBetween(sightTerrainFor(map), map.width, spaceOf(token), spaceOf(landed))) {
+  if (spell && isNamed(spell, "Walk Between") && !hasLineOfSightBetween(sightTerrainFor(map), map.width, spaceOf(token), spaceOf(landed), lineWallsOf(map))) {
     return { error: `(${to.x},${to.y}) is not a space ${token.name} can see from where they stand, and Walk Between goes only to one they can. Pick a square in sight.`, retry: true };
   }
   const encounter = getActiveEncounter(campaignId);

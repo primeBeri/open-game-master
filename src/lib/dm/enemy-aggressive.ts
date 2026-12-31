@@ -7,6 +7,7 @@
 // creature (enemy-turn-logic.ts towardSteps). move_token and enemy_attack's
 // walk-up both ask here. Must not import map-tools or enemy-approach.
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import type { Encounter, EncounterEnemy } from "@/lib/db/encounters";
 import { getTokenByRef, listHiddenRefIds, listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { APPROACHING } from "@/lib/dm/flee-logic";
@@ -32,7 +33,7 @@ export function hostilesInSight(encounter: Encounter, map: BattleMap, enemy: Enc
   const foes = new Set(standingOn(enemy.campaignId, encounter, otherSide(sideOf(encounter, "enemy", enemy.id, enemy))).map((foe) => foe.id));
   return listTokens(map.id)
     .filter((token) => foes.has(token.refId) && !hidden.has(token.refId))
-    .filter((token) => hasLineOfSight(map.terrain, map.width, from.x, from.y, token.x, token.y))
+    .filter((token) => hasLineOfSight(map.terrain, map.width, from.x, from.y, token.x, token.y, lineWallsOf(map)))
     .map((token) => ({ x: token.x, y: token.y }));
 }
 

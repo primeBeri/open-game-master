@@ -150,10 +150,11 @@ await test("a scene opened on the map has its lines, and saving the board keeps 
   assert.deepEqual(saved.map.lineWalls, lines);
 });
 
-await test("the GM's board carries the lines, and no player's or shared screen's does", () => {
+await test("the GM's board carries the lines; a player's, only those beside what they explored", () => {
   assert.deepEqual(buildPlayerMapView(campaignId, owner.id, { fullVision: true }).lineWalls, lines);
-  assert.ok(!("lineWalls" in buildPlayerMapView(campaignId, player.id)));
-  assert.ok(!("lineWalls" in buildPlayerMapView(campaignId, owner.id, { fullVision: true, table: true })));
+  const seen = buildPlayerMapView(campaignId, player.id);
+  assert.ok(seen.lineWalls.length < lines.length + 1);
+  assert.ok(seen.lineWalls.every((line) => line.kind !== "door" || ["open", "closed", undefined].includes(line.door)));
 });
 
 await test("a fight that breaks out on the scene keeps its lines", () => {

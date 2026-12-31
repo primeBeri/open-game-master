@@ -112,7 +112,7 @@ const indexed = new WeakMap<readonly LineWall[], LineWalls>();
 // A map's lines ready to be asked, or null for a map that has none, which is
 // how every rule knows to answer from the squares alone. The lines of one map
 // are read far more often than they change, so the index is kept with them.
-export function lineWallsOf(map: { lineWalls?: readonly LineWall[]; width: number; height: number }): LineWalls | null {
+export function lineWallsOf(map: { lineWalls: readonly LineWall[] | undefined; width: number; height: number }): LineWalls | null {
   const lines = map.lineWalls;
   if (!lines?.length) {
     return null;
@@ -282,6 +282,114 @@ function withDoor(lines: readonly LineWall[], door: LineWall, state: LineDoor): 
 // A square to name a line by: the one its middle lies in.
 export function squareOfLine(line: LineWall): XY {
   return { x: Math.floor((line.a.x + line.b.x) / 2), y: Math.floor((line.a.y + line.b.y) / 2) };
+}
+
+// The squares of a creature's space on its own side of the lines. One squeezed
+// along a wall counts the squares past it as its space on the grid, and is not
+// there to be seen or struck.
+function held(walls: LineWalls, space: readonly XY[]): XY[] {
+  return space.filter((square, i) => i === 0 || clear(walls, centreOf(space[0]), centreOf(square), (line) => stopsStep(line) || stopsSight(line)));
+}
+
+// Whether any square of one space sees any of the other.
+export function spacesInSight(walls: LineWalls, from: readonly XY[], to: readonly XY[]): boolean {
+  const ends = held(walls, to);
+  return held(walls, from).some((a) => ends.some((b) => sightClear(walls, a, b)));
+}
+
+// How many of a target square's four corners the lines keep from the viewer,
+// at the corner and the square that suit the viewer best: 0 to 4, counted as
+// sight-lines.ts blockedLines counts them.
+export function blockedByLines(walls: LineWalls, from: readonly XY[], to: readonly XY[]): number {
+  const looks = (square: XY) => walls.looks[square.y * walls.width + square.x] ?? [];
+  const starts = held(walls, from).flatMap(looks);
+  let best = 4;
+  for (const square of held(walls, to)) {
+    const ends = looks(square);
+    for (const start of starts) {
+      best = Math.min(best, 4 - ends.filter((end) => clear(walls, start, end, stopsSight)).length);
+    }
+  }
+  return best;
+}
+
+// Where along a line, from 0 to 1, it passes from one square to the next.
+function squareCuts(line: LineWall): number[] {
+  const cuts = [0, 1];
+  for (const axis of ["x", "y"] as const) {
+    const from = line.a[axis];
+    const length = line.b[axis] - from;
+    for (let grid = Math.ceil(Math.min(from, line.b[axis])); grid <= Math.max(from, line.b[axis]); grid += 1) {
+      const t = (grid - from) / length;
+      if (t > 0 && t < 1) {
+        cuts.push(t);
+      }
+    }
+  }
+  return cuts.sort((one, other) => one - other);
+}
+
+// The stretches of a line that run through or along squares `known` answers for.
+function stretchesBy(line: LineWall, known: (square: XY) => boolean): LineWall[] {
+  const point = (t: number): XY =>
+    t === 0 ? line.a : t === 1 ? line.b : { x: line.a.x + (line.b.x - line.a.x) * t, y: line.a.y + (line.b.y - line.a.y) * t };
+  const cuts = squareCuts(line);
+  const kept: Array<[number, number]> = [];
+  for (let i = 1; i < cuts.length; i += 1) {
+    const middle = point((cuts[i - 1] + cuts[i]) / 2);
+    const beside = [-TOUCH, TOUCH].some((dy) => [-TOUCH, TOUCH].some((dx) => known({ x: Math.floor(middle.x + dx), y: Math.floor(middle.y + dy) })));
+    const last = kept.at(-1);
+    if (beside && last && last[1] === cuts[i - 1]) {
+      last[1] = cuts[i];
+    } else if (beside) {
+      kept.push([cuts[i - 1], cuts[i]]);
+    }
+  }
+  return kept.map(([from, to]) => ({ ...line, a: point(from), b: point(to) }));
+}
+
+const same = (p: XY, q: XY) => Math.abs(p.x - q.x) <= TOUCH && Math.abs(p.y - q.y) <= TOUCH;
+
+// A wall and a secret door that carries straight on from it, as one wall. Null
+// when they do not meet end to end on one line.
+function joined(wall: LineWall, door: LineWall): LineWall | null {
+  for (const [far, near] of [[wall.a, wall.b], [wall.b, wall.a]]) {
+    for (const [start, end] of [[door.a, door.b], [door.b, door.a]]) {
+      const onward = (near.x - far.x) * (end.x - start.x) + (near.y - far.y) * (end.y - start.y) > 0;
+      if (same(near, start) && onward && Math.abs(side(far, near, end)) <= TOUCH) {
+        return { a: far, b: end, kind: "wall" };
+      }
+    }
+  }
+  return null;
+}
+
+const DRAWN_ORDER = { wall: 0, window: 1, door: 2 } as const;
+
+// The lines as a player may be told them: only the stretches beside squares
+// they have explored, a secret door as part of the wall it is hidden in, and a
+// locked one as a closed one, since a lock shows when the handle is tried. In
+// an order that says nothing of which wall was a door.
+export function lineWallsSeen(lines: readonly LineWall[], explored: ReadonlySet<number>, width: number, height: number): LineWall[] {
+  const walls = lines.filter((line) => line.kind === "wall");
+  const told: LineWall[] = [];
+  for (const line of lines) {
+    const door = doorOf(line);
+    if (door === "secret") {
+      const at = walls.findIndex((wall) => joined(wall, line));
+      if (at >= 0) {
+        walls[at] = joined(walls[at], line)!;
+      } else {
+        walls.push({ a: line.a, b: line.b, kind: "wall" });
+      }
+    } else if (line.kind !== "wall") {
+      told.push(door === "locked" ? { a: line.a, b: line.b, kind: "door", door: "closed" } : line);
+    }
+  }
+  const known = ({ x, y }: XY) => x >= 0 && y >= 0 && x < width && y < height && explored.has(y * width + x);
+  return [...walls, ...told]
+    .sort((one, other) => DRAWN_ORDER[one.kind] - DRAWN_ORDER[other.kind])
+    .flatMap((line) => stretchesBy(line, known));
 }
 
 const DOOR_STATES: readonly unknown[] = ["open", "closed", "locked", "secret"] satisfies LineDoor[];

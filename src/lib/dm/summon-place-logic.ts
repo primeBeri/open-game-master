@@ -7,6 +7,7 @@
 //
 // Pure: the words and the board in, a name or squares out.
 
+import { lineWallsOf, type LineWall } from "@/lib/battlemap/line-walls";
 import { hasLineOfSightBetween } from "@/lib/battlemap/los";
 import { openSpace } from "@/lib/battlemap/tactics";
 import { footprintDistance, footprintTiles, type Footprint } from "@/lib/battlemap/footprint";
@@ -65,7 +66,7 @@ export function placeSaid(reason: string, lines: readonly string[], spell: strin
   return null;
 }
 
-type Board = { terrain: string; width: number; height: number };
+type Board = { terrain: string; width: number; height: number; lineWalls: readonly LineWall[] | undefined };
 
 // Squares for creatures of `sizes`, in order: as near `goal` as the board
 // lets them stand, in sight of the caster and within the spell's range of
@@ -111,7 +112,7 @@ export function placesNear(
           continue;
         }
         // The sight line last: it is the dear one of the questions.
-        if (caster && !hasLineOfSightBetween(board.terrain, board.width, from, footprintTiles(at, size))) {
+        if (caster && !hasLineOfSightBetween(board.terrain, board.width, from, footprintTiles(at, size), lineWallsOf(board))) {
           continue;
         }
         best = { at, score, squares };

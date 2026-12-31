@@ -22,6 +22,7 @@
 //
 // Must not import map-tools.ts (which imports it).
 
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getClock } from "@/lib/db/clock";
 import { listTokens, type BattleMap } from "@/lib/db/battle-maps";
 import { effectiveAmbient } from "@/lib/battlemap/daylight";
@@ -53,7 +54,7 @@ export function lightAt(campaignId: string, map: BattleMap, at: XY): AmbientLigh
       .filter((token) => token.lightRadius > 0)
       .map((token) => ({ x: token.x, y: token.y, brightRadius: token.lightRadius, dimRadius: carriedDimRadius(token) })),
   ];
-  const reaches = (source: MapLight, radius: number) => radius > 0 && computeFov(map.terrain, map.width, map.height, source.x, source.y, radius).has(square);
+  const reaches = (source: MapLight, radius: number) => radius > 0 && computeFov(map.terrain, map.width, map.height, source.x, source.y, radius, lineWallsOf(map)).has(square);
   let dim = local === "dim";
   for (const source of sources) {
     if (reaches(source, source.brightRadius)) {

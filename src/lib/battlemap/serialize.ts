@@ -1,3 +1,4 @@
+import type { LineWall } from "@/lib/battlemap/line-walls";
 import { isPetToken, petRefParts } from "@/lib/battlemap/pet-ref";
 import { PIT_FEET, TERRAIN, tileIndex, type AmbientLight, type BattleToken, type MapLight, type TokenKind } from "@/lib/battlemap/types";
 import { dropFeetOf } from "@/lib/battlemap/drop-logic";
@@ -30,6 +31,8 @@ export type SerializableMap = {
   dropFeet?: number | null;
   found?: number[];
   movingParts?: MovingPart[];
+  // The walls of an imported map kept as lines (line-walls.ts).
+  lineWalls?: LineWall[];
 };
 
 // The legend for the mirror canyon's ground, said only on a map that has it:
@@ -168,7 +171,7 @@ export function serializeMapForPrompt(
   lines.push(...describeDrop(map));
   lines.push(...describeScene({ doors: map.doors ?? {}, labels: map.labels ?? [] }));
   lines.push(...describeParts(map.movingParts ?? []));
-  lines.push(...describeZones(withAnchors(map.spellZones ?? [], tokens, map), map.width));
+  lines.push(...describeZones(withAnchors(map.spellZones ?? [], tokens, { ...map, lineWalls: map.lineWalls }), map.width));
   // Column header uses last-digit ruler so wide maps stay aligned.
   const header = Array.from({ length: map.width }, (_, x) => String(x % 10)).join("");
   lines.push(`   ${header}`);

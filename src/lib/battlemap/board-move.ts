@@ -87,7 +87,7 @@ export function rulerFor(view: RulerView, fromId: string, hover: XY, spends: boo
   const occupied = new Set(
     view.tokens.filter((token) => token.id !== from.id).map((token) => token.y * view.width + token.x),
   );
-  const drawn = () => findPath(view.terrain, view.width, view.height, occupied, from, hover, 1, false, { lineWalls: lineWallsOf(view) });
+  const drawn = () => findPath(view.terrain, view.width, view.height, occupied, from, hover, 1, false, { lineWalls: lineWallsOf({ ...view, lineWalls: view.lineWalls }) });
   const costs = spends && view.reachableCost && view.reachableCost.length === view.reachable.length
     ? new Map(view.reachable.map((cell, index) => [cell, view.reachableCost![index]]))
     : null;

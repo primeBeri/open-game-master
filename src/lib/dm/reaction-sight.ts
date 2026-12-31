@@ -9,6 +9,7 @@
 // distances at all, so a fighter was offered Protection for a friend across
 // the room, and Cutting Words against a creature behind a wall, and the server
 // refused the reaction the moment the player took it.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { listTokens, getBattleMapForEncounter, type BattleMap } from "@/lib/db/battle-maps";
 import { getEnemy, type Encounter } from "@/lib/db/encounters";
 import { getSheetById } from "@/lib/db/sheets";
@@ -71,7 +72,7 @@ export function reactorSight(
     unseen: [
       ...others
         .filter((token) => token.x >= 0 && token.y >= 0 && token.x < map.width && token.y < map.height)
-        .filter((token) => blocked(token) || !hasLineOfSightBetween(sight, map.width, spaceOf(mine), spaceOf(token)) || swallowCoverBetween(sheet.id, token.refId) !== null)
+        .filter((token) => blocked(token) || !hasLineOfSightBetween(sight, map.width, spaceOf(mine), spaceOf(token), lineWallsOf(map)) || swallowCoverBetween(sheet.id, token.refId) !== null)
         .map((token) => token.refId),
       ...fallen.filter(({ id }) => reactionUnseen(encounter.id, sheet.id, id) !== null).map(({ id }) => id),
     ],

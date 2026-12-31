@@ -146,8 +146,8 @@ export type PlayerMapView = {
   mounts?: Record<string, string>;
   // Marks drawn on the board: everyone's, and the DM's own for the DM.
   drawings: MapDrawing[];
-  // Walls that are lines between squares. Only the GM's view carries them, and
-  // only on a map that has any (src/lib/battlemap/line-walls.ts).
+  // Walls that are lines between squares, on a map that has any: all of them
+  // for the GM, and for a player what line-walls.ts lineWallsSeen tells.
   lineWalls?: LineWall[];
   doors?: DoorStates;
   zones?: LightZone[];

@@ -1,3 +1,4 @@
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { getActiveBattleMap } from "@/lib/battlemap/view";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { listTokens } from "@/lib/db/battle-maps";
@@ -73,7 +74,7 @@ export function buildSeats(
   // a wall" means exactly what "cannot see through" means elsewhere.
   const blocked = map
     ? (ax: number, ay: number, bx: number, by: number) =>
-        !hasLineOfSight(map.terrain, map.width, ax, ay, bx, by)
+        !hasLineOfSight(map.terrain, map.width, ax, ay, bx, by, lineWallsOf(map))
     : undefined;
 
   return { seats, blocked };

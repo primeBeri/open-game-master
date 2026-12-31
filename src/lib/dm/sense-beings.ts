@@ -1,6 +1,7 @@
 // The celestials, fiends, undead and the rest near a character, from the
 // board and the record: what Divine Sense (resource-tools.ts) and Detect Evil
 // and Good (finding-spells.ts) answer with, and a ranger's Primeval Awareness. The words are sense-beings-logic.ts.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { hasLineOfSight } from "@/lib/battlemap/los";
 import { resolveMonster } from "@/lib/bestiary";
 import { creatureTypeOf, type CreatureType } from "@/lib/bestiary/creature-type";
@@ -42,7 +43,7 @@ function beingsAbout(campaign: Campaign, sheet: CharacterSheet, sense: Sense): {
     const token = map ? getTokenByRef(map.id, enemy.id) : null;
     if (map && own && token) {
       const feet = Math.max(Math.abs(own.x - token.x), Math.abs(own.y - token.y)) * 5;
-      if (feet > sense.feet || (!sense.throughWalls && !hasLineOfSight(map.terrain, map.width, own.x, own.y, token.x, token.y))) {
+      if (feet > sense.feet || (!sense.throughWalls && !hasLineOfSight(map.terrain, map.width, own.x, own.y, token.x, token.y, lineWallsOf(map)))) {
         continue;
       }
       found.push({ type, name: enemy.displayName, at: { x: token.x, y: token.y, feet } });

@@ -10,6 +10,7 @@
 //     phenomena.
 // A trait answers only for the watchers it covers; any other clear view
 // still stops the hide.
+import { lineWallsOf } from "@/lib/battlemap/line-walls";
 import { hasSkulker } from "@/lib/srd/feat-combat";
 import { zoneHidesFrom } from "@/lib/dm/zone-rules";
 import { attackSight, characterSenses, enemySenses } from "@/lib/dm/attack-light";
@@ -94,11 +95,11 @@ export function hidingSpotsNear(encounterId: string, sheetId: string): Array<{ x
         continue;
       }
       const unseen = watchers.every(
-        (token) => !hasLineOfSight(map.terrain, map.width, token.x, token.y, x, y) || coverBetween(map.terrain, map.width, map.height, token.x, token.y, x, y) > 0,
+        (token) => !hasLineOfSight(map.terrain, map.width, token.x, token.y, x, y, lineWallsOf(map)) || coverBetween(map.terrain, map.width, map.height, token.x, token.y, x, y, lineWallsOf(map)) > 0,
       );
       // A square nobody can walk to is no hiding place: it must be in the
       // hider's own sight, round a corner at most.
-      if (unseen && hasLineOfSight(map.terrain, map.width, hider.x, hider.y, x, y)) {
+      if (unseen && hasLineOfSight(map.terrain, map.width, hider.x, hider.y, x, y, lineWallsOf(map))) {
         spots.push({ x, y, tiles: chebyshev(hider.x, hider.y, x, y) });
       }
     }
@@ -180,8 +181,8 @@ export function seenClearlyDespiteTraits(
         continue;
       }
     }
-    const sighted = hasLineOfSight(map.terrain, map.width, token.x, token.y, hider.x, hider.y);
-    const cover = coverBetween(map.terrain, map.width, map.height, token.x, token.y, hider.x, hider.y);
+    const sighted = hasLineOfSight(map.terrain, map.width, token.x, token.y, hider.x, hider.y, lineWallsOf(map));
+    const cover = coverBetween(map.terrain, map.width, map.height, token.x, token.y, hider.x, hider.y, lineWallsOf(map));
     // Darkness hides only from a watcher who cannot see into it: the board's
     // whole light (its lamps, every carried light, magical darkness) and the
     // watcher's darkvision, blindsight and the rest, read as an attack reads

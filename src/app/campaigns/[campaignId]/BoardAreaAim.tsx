@@ -132,7 +132,7 @@ export function useAreaAim(view: PlayerMapView, canDirect: boolean, hover: { x: 
 
   const overlay = useMemo<AreaAimOverlay | null>(() => {
     if (!aim) return null;
-    const map = { terrain: view.terrain, width: view.width, height: view.height };
+    const map = { terrain: view.terrain, width: view.width, height: view.height, lineWalls: view.lineWalls };
     const area = aim.source === "hand" ? aim.area : aim.request.area;
     if (!area) return null;
     const settled = aim.source === "hand" ? aim.pick : requestPick(aim.request, null);
@@ -141,7 +141,7 @@ export function useAreaAim(view: PlayerMapView, canDirect: boolean, hover: { x: 
     const ghost = ghostPick ? areaCells(area, ghostPick, map, casterAt) : null;
     if (!set && !ghost) return null;
     return { tone: area.tone, set, ghost: ghost && pointOf(ghost) !== pointOf(set) ? ghost : null, setKey: pointOf(set) };
-  }, [aim, hover, taking, view.terrain, view.width, view.height, casterAt]);
+  }, [aim, hover, taking, view.terrain, view.width, view.height, view.lineWalls, casterAt]);
 
   // Who the area would catch, by name: the ghost's when there is one. A
   // blast catches the creatures the engine will (src/lib/dm/aoe-shape.ts

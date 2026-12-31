@@ -14,7 +14,7 @@
 // (withZoneWalls), as it does for a locked door, so movement, sight lines,
 // cover and spawning need no second shape.
 
-import { templateTiles } from "@/lib/battlemap/template";
+import { templateTiles, type TemplateMap } from "@/lib/battlemap/template";
 import { chebyshev, inBounds, tileIndex, TERRAIN, type BattleToken, type XY } from "@/lib/battlemap/types";
 import type { LightZone } from "@/lib/battlemap/scene";
 import { zoneRowFor, type ZoneRow } from "@/lib/battlemap/zones-spells";
@@ -149,7 +149,7 @@ export function normalizeSpellZones(raw: unknown, width: number, height: number)
 
 // ---- geometry ----
 
-export type ZoneMap = { terrain: string; width: number; height: number };
+export type ZoneMap = TemplateMap;
 
 function unit(from: XY, to: XY): { ux: number; uy: number } {
   const distance = Math.max(1, chebyshev(from.x, from.y, to.x, to.y));

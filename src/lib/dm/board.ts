@@ -257,10 +257,7 @@ export function readTemplate(campaign: Campaign, spec: TemplateSpec): TemplateRe
   if (!map) {
     return null;
   }
-  const tiles = templateTiles(
-    { terrain: map.terrain, width: map.width, height: map.height },
-    spec,
-  );
+  const tiles = templateTiles(map, spec);
   // Everyone standing there, a ridden mount apart from its rider (issue
   // 1055, ruling 6: "an area that catches both creatures resolves each one
   // separately"), by every square of their space: read from the pieces, a
